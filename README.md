@@ -21,7 +21,7 @@
 <p align="center">
   <img alt="Built on Atlassian Forge" src="https://img.shields.io/badge/Forge-Runs_on_Atlassian-0052CC" />
   <img alt="Rovo agent, skill and MCP" src="https://img.shields.io/badge/Rovo-agent_·_skill_·_MCP-6554C0" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-149_passing-1F845A" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-167_passing-1F845A" />
   <img alt="Codegeist 2026" src="https://img.shields.io/badge/Codegeist-2026-C8792C" />
 </p>
 
@@ -209,7 +209,7 @@ docs/          Architecture, assumptions, MCP, Bitbucket, Teamwork Graph, securi
 ```
 
 ```bash
-npm test                         # 146 core and service tests
+npm test                         # 160 core, service and adapter tests
 npm run typecheck && npm run lint
 npm --prefix static/app run dev  # the full UI on a realistic sample workspace, no Jira needed
 npm --prefix static/app test
