@@ -1,0 +1,281 @@
+# Chesterton for Jira: every fence has a reason.
+# Docs: docs/architecture.md. Run `forge register` once to replace the app id below.
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+  rovo:
+    tag: fence
+    description: Decisions that guard code and work, and reopen themselves when their assumptions break.
+    keywords:
+      - decisions
+      - guardrails
+      - why
+
+modules:
+  jira:issuePanel:
+    - key: chesterton-issue-panel
+      resource: app
+      resolver:
+        function: resolver
+      title: Chesterton
+      icon: resource:app;fence.svg
+      viewportSize: medium
+
+  jira:globalPage:
+    - key: chesterton-home
+      resource: app
+      resolver:
+        function: resolver
+      title: Chesterton
+      icon: resource:app;fence.svg
+      layout: blank
+
+  jira:adminPage:
+    - key: chesterton-settings
+      resource: app
+      resolver:
+        function: resolver
+      title: Chesterton settings
+      icon: resource:app;fence.svg
+
+  trigger:
+    - key: chesterton-issue-events
+      function: on-issue-event
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+    - key: chesterton-lifecycle
+      function: on-installed
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+  scheduledTrigger:
+    - key: chesterton-nightly
+      function: nightly
+      interval: day
+
+  sql:
+    - key: main
+      engine: mysql
+
+  rovo:agent:
+    - key: chesterton-agent
+      name: Chesterton
+      description: Knows why things were put in place, and tells you before you take them down.
+      prompt: resource:agent;prompt.md
+      conversationStarters:
+        - Why does this work item exist?
+        - Does my plan go against any team decisions?
+        - What needs a fresh decision today?
+        - Record a decision we just made
+      followUpPrompt: Offer to check a plan or diff against fences, or to record the decision with an assumption.
+      actions:
+        - chesterton-why
+        - chesterton-check-work
+        - chesterton-check-diff
+        - chesterton-list-fences
+        - chesterton-get-fence
+        - chesterton-weather
+        - chesterton-record-decision
+      skills:
+        - chesterton-fences
+
+  rovo:skill:
+    - key: chesterton-fences
+      source:
+        dir: rovo/skills/chesterton-fences
+      dependencies:
+        tools:
+          - chesterton-why
+          - chesterton-check-work
+          - chesterton-check-diff
+          - chesterton-get-fence
+          - chesterton-list-fences
+          - chesterton-weather
+
+  rovo:mcp:
+    - key: chesterton-mcp
+      name: Chesterton
+      tools:
+        - chesterton-why
+        - chesterton-check-work
+        - chesterton-check-diff
+        - chesterton-list-fences
+        - chesterton-get-fence
+        - chesterton-weather
+        - chesterton-record-decision
+
+  action:
+    - key: chesterton-why
+      name: Explain why something exists
+      function: action-why
+      actionVerb: GET
+      description: >-
+        Explains why a Jira work item, file or piece of code exists, using fences (team decisions),
+        incidents and commit history. Call before removing or rewriting something.
+      inputs:
+        subject:
+          title: Subject
+          type: string
+          required: false
+          description: A work item key such as SHOP-12, or a file path such as src/checkout/payment.ts.
+        gitLog:
+          title: Git log
+          type: string
+          required: false
+          description: Output of `git log --format='%h%x09%as%x09%s' -- <file>` for the file, if asking about code.
+    - key: chesterton-check-work
+      name: Check work against decisions
+      function: action-check-work
+      actionVerb: GET
+      description: >-
+        Checks whether planned work (a ticket, plan or proposal) goes against a recorded team decision,
+        including options the team already considered and rejected.
+      inputs:
+        title:
+          title: Title
+          type: string
+          required: true
+          description: Title of the planned work.
+        description:
+          title: Description
+          type: string
+          required: false
+          description: Details of the planned work.
+        project:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key, to respect fence scope.
+    - key: chesterton-check-diff
+      name: Check a code change
+      function: action-check-diff
+      actionVerb: GET
+      description: >-
+        Checks a unified diff against fence guards: removed lines, rejected dependencies and protected paths.
+        Returns whether the change is blocked and why each fence exists.
+      inputs:
+        diff:
+          title: Diff
+          type: string
+          required: true
+          description: Unified diff, as produced by `git diff`.
+        repository:
+          title: Repository
+          type: string
+          required: false
+          description: Repository name such as acme/checkout, to respect fence scope.
+    - key: chesterton-list-fences
+      name: List fences
+      function: action-list-fences
+      actionVerb: GET
+      description: Lists the team's fences (decisions), optionally filtered by status.
+      inputs:
+        status:
+          title: Status
+          type: string
+          required: false
+          description: One of standing, under_review, safe_to_remove, superseded, retired.
+    - key: chesterton-get-fence
+      name: Get a fence
+      function: action-get-fence
+      actionVerb: GET
+      description: Returns a fence (decision) with its reason, assumptions, live status and guards.
+      inputs:
+        key:
+          title: Fence key
+          type: string
+          required: true
+          description: The fence key, such as FENCE-3.
+    - key: chesterton-weather
+      name: Decision Weather
+      function: action-weather
+      actionVerb: GET
+      description: Today's digest. Decisions to revisit, fences safe to remove, and confirmations due.
+    - key: chesterton-record-decision
+      name: Record a decision
+      function: action-record-decision
+      actionVerb: CREATE
+      description: >-
+        Records a team decision as a fence, with what was decided, why, rejected alternatives and one
+        assumption that would reopen it. Confirm the details with the person before calling.
+      inputs:
+        title:
+          title: Title
+          type: string
+          required: true
+          description: Short title, such as "Postgres for order data".
+        statement:
+          title: Decision
+          type: string
+          required: true
+          description: What was decided, in one sentence.
+        rationale:
+          title: Why
+          type: string
+          required: true
+          description: Why it was decided.
+        rejected:
+          title: Rejected alternatives
+          type: string
+          required: false
+          description: Comma-separated options that were considered and rejected.
+        assumption:
+          title: Assumption
+          type: string
+          required: false
+          description: What must stay true for the decision to hold, such as "fewer than 3 mobile clients".
+        issueKey:
+          title: Work item
+          type: string
+          required: false
+          description: Work item key to attach the decision to.
+
+  function:
+    - key: resolver
+      handler: index.resolver
+    - key: on-issue-event
+      handler: index.onIssueEvent
+    - key: on-installed
+      handler: index.onInstalled
+    - key: nightly
+      handler: index.nightly
+      timeoutSeconds: 900
+    - key: action-why
+      handler: index.why
+    - key: action-check-work
+      handler: index.checkWork
+    - key: action-check-diff
+      handler: index.checkDiff
+    - key: action-list-fences
+      handler: index.listFences
+    - key: action-get-fence
+      handler: index.getFence
+    - key: action-weather
+      handler: index.weather
+    - key: action-record-decision
+      handler: index.recordDecision
+
+resources:
+  - key: app
+    path: static/app/build
+  - key: agent
+    path: rovo/agent
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+    - read:graph:issue:jira
+    - read:graph:team:atlassian
+    - read:graph:user:atlassian
+    - read:graph:component:compass
+  content:
+    styles:
+      - unsafe-inline
