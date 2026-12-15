@@ -41,6 +41,8 @@ export class FenceService {
     private readonly repo: FenceRepository,
     private readonly clock: () => Date = () => new Date(),
     private readonly newId: () => string = randomUUID,
+    /** Called once, right after a status change is saved, whoever caused it. */
+    private readonly onStatusChange?: (result: FenceEvaluation) => Promise<void>,
   ) {}
 
   // ── Reading ────────────────────────────────────────────────────────────
@@ -182,7 +184,7 @@ export class FenceService {
       data: { assumptionId, assumption: target.text, answer, note: confirmation.note },
     });
     // Only manual assumptions changed; keep everything else as last seen.
-    return this.persistEvaluation(updated, facts, { keep: (a) => a.tier === 'auto' }, actorAccountId);
+    return this.persistEvaluation(updated, facts, { keep: (a) => a.tier === 'auto' }, actorAccountId, fence);
   }
 
   /** Marks a fence as replaced by another. */
@@ -290,14 +292,24 @@ export class FenceService {
 
   // ── Internals ──────────────────────────────────────────────────────────
 
+  /**
+   * Evaluates and saves, unless the fence changed in storage while the checks
+   * ran (an edit, a retirement, or a concurrent evaluation that changed the
+   * status). `base` is the stored version the caller started from. On conflict
+   * the stored fence wins and nothing is announced: the next run re-checks.
+   */
   private async persistEvaluation(
     fence: Fence,
     facts: FactProvider,
     options: EvaluateOptions,
     actorAccountId?: string,
+    base: Fence = fence,
   ): Promise<FenceEvaluation> {
     const result = await evaluateFence(fence, facts, options);
-    await this.repo.save(result.fence);
+    if (!(await this.repo.saveIfCurrent(result.fence, base))) {
+      const fresh = (await this.repo.get(fence.id)) ?? base;
+      return { ...result, fence: fresh, status: fresh.status, previousStatus: fresh.status, changed: false };
+    }
     if (result.changed) {
       await this.repo.appendEvent({
         fenceId: fence.id,
@@ -305,6 +317,7 @@ export class FenceService {
         actorAccountId,
         data: { from: result.previousStatus, to: result.status, explanation: result.explanation },
       });
+      await this.onStatusChange?.(result).catch((e: unknown) => console.warn('Status change hook failed', e));
     }
     return result;
   }
@@ -324,3 +337,4 @@ export class FenceService {
 }
 
 export type { RepoFencesFile } from '../core/repofile';
+

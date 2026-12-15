@@ -124,6 +124,14 @@ export class SqlFenceRepository implements FenceRepository {
     return rows[0] ? parseJson<Fence>(rows[0].doc) : null;
   }
 
+  async saveIfCurrent(fence: Fence, base: Pick<Fence, 'status' | 'updatedAt'>): Promise<boolean> {
+    const result = await sql
+      .prepare<UpdateQueryResponse>('UPDATE fences SET status = ?, doc = ?, updated_at = ? WHERE id = ? AND status = ? AND updated_at = ?')
+      .bindParams(fence.status, JSON.stringify(fence), fence.updatedAt, fence.id, base.status, base.updatedAt)
+      .execute();
+    return result.rows.affectedRows > 0;
+  }
+
   async save(fence: Fence): Promise<void> {
     await sql
       .prepare(

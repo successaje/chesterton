@@ -10,6 +10,11 @@ export interface FenceRepository {
   /** Allocates the next human-friendly key, e.g. "FENCE-12". */
   nextKey(): Promise<string>;
   list(filter?: { statuses?: FenceStatus[] }): Promise<Fence[]>;
+  /**
+   * Saves only if the stored fence still has `base`'s status and updatedAt
+   * (every edit changes one of them). Atomic. Returns false on conflict.
+   */
+  saveIfCurrent(fence: Fence, base: Pick<Fence, 'status' | 'updatedAt'>): Promise<boolean>;
   get(id: string): Promise<Fence | null>;
   getByKey(key: string): Promise<Fence | null>;
   /** Inserts or replaces a fence. */
@@ -56,6 +61,14 @@ export class InMemoryFenceRepository implements FenceRepository {
 
   async save(fence: Fence): Promise<void> {
     this.fences.set(fence.id, structuredClone(fence));
+  }
+
+  async saveIfCurrent(fence: Fence, base: Pick<Fence, 'status' | 'updatedAt'>): Promise<boolean> {
+    // No await between the check and the write, so this is atomic in-process.
+    const stored = this.fences.get(fence.id);
+    if (!stored || stored.status !== base.status || stored.updatedAt !== base.updatedAt) return false;
+    this.fences.set(fence.id, structuredClone(fence));
+    return true;
   }
 
   async appendEvent(input: Parameters<FenceRepository['appendEvent']>[0]): Promise<FenceEvent> {
