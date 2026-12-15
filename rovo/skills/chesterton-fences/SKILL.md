@@ -8,15 +8,25 @@ allowed-tools: chesterton-why chesterton-check-work chesterton-check-diff cheste
 
 Use this skill whenever someone plans to remove, replace or work around something, or asks why something is the way it is.
 
-## When to use which tool
+## Tools
 
-| Situation | Tool |
-|---|---|
-| "Why does X exist?", "Can I delete this?" | `chesterton-why` with the work item key, or a file path plus its `git log` |
-| A plan, ticket or proposal is described | `chesterton-check-work` with its title and description |
-| A diff or pull request is shared | `chesterton-check-diff` with the unified diff |
-| A fence key is mentioned (FENCE-12) | `chesterton-get-fence` |
-| "What needs attention?" | `chesterton-weather` |
+### chesterton-why
+Explains why something exists. Pass `subject` (a work item key such as SHOP-1428, a file path or a function name) and, for code, `gitLog` with the output of `git log --follow <file>`. Use it for "why does X exist?" and before agreeing that something can be deleted.
+
+### chesterton-check-work
+Checks a plan against past decisions. Pass the `title` and `description` of the ticket, plan or proposal. Use it whenever someone describes work they are about to start.
+
+### chesterton-check-diff
+Checks a unified diff against fence guards. Pass `diff`. Use it whenever a diff or pull request is shared, and before suggesting code that deletes or rewrites guarded code. A `block` verdict means stop.
+
+### chesterton-get-fence
+Reads one fence in full: decision, reasons, rejected alternatives, assumptions and status. Pass `key` (FENCE-12). Use it when a fence key is mentioned or another tool returns one.
+
+### chesterton-list-fences
+Lists fences, optionally by `status` (standing, under_review, safe_to_remove). Use it for "what have we decided about…" and to find fences by topic.
+
+### chesterton-weather
+Today's Decision Weather: fences under review, fences safe to remove, and confirmations due. Use it for "what needs attention?".
 
 ## Rules
 
