@@ -197,6 +197,12 @@ resolver.define(
   }),
 );
 
-resolver.define('seedDemo', wrap(async (p: { projectKey: string }, context) => seedDemo(p.projectKey, actor(context))));
+resolver.define(
+  'seedDemo',
+  wrap(async (p: { projectKey: string }, context) => {
+    if (context.moduleKey !== SETTINGS_MODULE) throw new Error('Demo data can only be created from the Chesterton admin page');
+    return seedDemo(p.projectKey, actor(context));
+  }),
+);
 
 export const handler = resolver.getDefinitions();
