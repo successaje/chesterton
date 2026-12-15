@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm test",
-    "forge": "forge"
+    "forge": "forge",
+    "graph:register": "tsx scripts/register-graph-queries.ts"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",
@@ -32,6 +33,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
