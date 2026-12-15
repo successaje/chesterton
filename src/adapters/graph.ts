@@ -32,16 +32,8 @@ export async function graphRowCount(query: string, params: Record<string, string
   if (!res.ok) throw new Error(`Teamwork Graph request failed (${res.status})`);
   const body = (await res.json()) as GraphResponse;
   if (body.errors?.length) throw new Error(body.errors[0]?.message ?? 'Teamwork Graph error');
-  const edges = body.data?.customQuery?.edges ?? [];
-  // Queries return one row of collected nodes; count non-empty collections.
-  return edges.reduce((n, edge) => {
-    const columns = edge.node?.columns ?? [];
-    const nonEmpty = columns.some((c) => {
-      const v = c.value as { nodes?: unknown[] } | null;
-      return v !== null && (!Array.isArray(v?.nodes) || v.nodes.length > 0);
-    });
-    return n + (nonEmpty ? 1 : 0);
-  }, 0);
+  // Each query returns one row per match (see src/graph/queries.ts).
+  return (body.data?.customQuery?.edges ?? []).length;
 }
 
 /** True when graph checks can run: at least one query is registered. */

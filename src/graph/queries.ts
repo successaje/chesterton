@@ -6,8 +6,8 @@
  * docs/teamwork-graph.md); the returned query keys are given to the app
  * through the `CHESTERTON_TWG_QUERIES` Forge environment variable.
  *
- * Every query returns rows only when the assumption holds, so a graph check
- * can use `expect: non_empty`.
+ * Every query returns one row per match (never an aggregate, which would
+ * always return one row), so a graph check can use `expect: non_empty`.
  */
 export interface GraphQueryDefinition {
   name: string;
@@ -30,7 +30,7 @@ export const GRAPH_QUERIES: GraphQueryDefinition[] = [
     cypher: [
       'MATCH (t:AtlassianTeam)-[:atlassian_team_owns_compass_component]->(c:CompassComponent)',
       'WHERE toLower(t.displayName) CONTAINS toLower($team) AND toLower(c.name) CONTAINS toLower($component)',
-      'RETURN collect(distinct c) as components',
+      'RETURN distinct c.name as component',
     ].join('\n'),
     scopes: ['read:graph:team:atlassian', 'read:graph:component:compass'],
   },
@@ -44,7 +44,7 @@ export const GRAPH_QUERIES: GraphQueryDefinition[] = [
     cypher: [
       'MATCH (u:AtlassianUser)-[:atlassian_user_is_in_atlassian_team]->(t:AtlassianTeam)',
       'WHERE u.ari ENDS WITH $user AND toLower(t.displayName) CONTAINS toLower($team)',
-      'RETURN collect(distinct t) as teams',
+      'RETURN distinct t.displayName as team',
     ].join('\n'),
     scopes: ['read:graph:user:atlassian', 'read:graph:team:atlassian'],
   },
