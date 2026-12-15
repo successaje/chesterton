@@ -6,7 +6,7 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts'],
+      include: ['src/core/**/*.ts', 'src/app/**/*.ts', 'apps/bitbucket/src/check.ts'],
       reporter: ['text', 'html'],
     },
   },
