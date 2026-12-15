@@ -138,3 +138,11 @@ describe('jiraFacts', () => {
     await expect(jira.jiraFacts().graphRowCount('team_owns_component', {})).rejects.toThrow('run when someone views the fence');
   });
 });
+
+describe('lookupIssues input hygiene', () => {
+  it('drops anything that is not a work item key', async () => {
+    responder = () => ({ status: 200, body: { issues: [] } });
+    await jira.lookupIssues(['INC-1', '../admin', 'x"y-1', 'inc-2 ']);
+    expect(JSON.parse(calls[0]!.init!.body!).jql).toBe('key in ("INC-1","INC-2")');
+  });
+});

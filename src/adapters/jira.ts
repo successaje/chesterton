@@ -113,7 +113,10 @@ async function getOne(key: string, options?: JiraOptions): Promise<IssueInfo | n
 
 /** Looks up work items by key. Missing or hidden keys are left out. */
 export async function lookupIssues(keys: string[], options?: JiraOptions): Promise<IssueInfo[]> {
-  const unique = [...new Set(keys.map((k) => k.toUpperCase()))].slice(0, 100);
+  // Only well-formed keys: anything else can't be a work item, and would break the path or JQL.
+  const unique = [...new Set(keys.map((k) => String(k).trim().toUpperCase()))]
+    .filter((k) => /^[A-Z][A-Z0-9_]*-\d+$/.test(k))
+    .slice(0, 100);
   if (unique.length === 0) return [];
   const found = await searchByJql(`key in (${unique.map((k) => `"${k}"`).join(',')})`, options);
   if (found) return found.map(toIssueInfo);
