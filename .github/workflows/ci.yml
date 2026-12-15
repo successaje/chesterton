@@ -18,6 +18,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Match the npm that wrote package-lock.json (newer npm treats pruned optional deps as missing).
+      - run: npm install -g npm@11.3.0
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
@@ -33,6 +35,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: static/app/package-lock.json
+      - run: npm install -g npm@11.3.0
       # The UI imports types and the engine from the root package.
       - run: npm ci
       - run: npm --prefix static/app ci
