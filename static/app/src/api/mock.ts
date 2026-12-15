@@ -150,11 +150,11 @@ let fences: Fence[] = [
 ];
 
 const events: FenceEvent[] = [];
-function log(fenceId: string, type: FenceEvent['type'], data: Record<string, unknown>, at = new Date().toISOString(), actor = 'demo-user') {
+function log(fenceId: string, type: FenceEvent['type'], data: Record<string, unknown>, at = new Date().toISOString(), actor: string | undefined = 'demo-user') {
   events.push({ id: id(), fenceId, type, actorAccountId: actor, at, data, prevHash: '0'.repeat(64), hash: Math.random().toString(16).slice(2).padEnd(64, '0') });
 }
 for (const f of fences) log(f.id, 'created', { key: f.key, title: f.title }, f.createdAt, f.ownerAccountId);
-log('f-1', 'contradiction_flagged', { where: 'SHOP-131', reason: 'Mentions "remove retry", which FENCE-1 considered and rejected', score: 0.82 }, daysAgo(40));
+log('f-1', 'contradiction_flagged', { where: 'SHOP-131', reason: 'Mentions "remove retry", which FENCE-1 considered and rejected', score: 0.82 }, daysAgo(40), undefined);
 log('f-1', 'override', { where: 'SHOP-131', reason: 'Only for the sandbox provider' }, daysAgo(39), 'acc-sam');
 log('f-1', 'confirmed', { assumptionId: 'a2', assumption: 'The payment provider still offers no uptime guarantee', answer: 'still_true' }, daysAgo(12), 'acc-sam');
 
