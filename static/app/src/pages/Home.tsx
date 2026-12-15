@@ -1,4 +1,4 @@
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { CalendarClock, CloudFog, Moon, Plus, Search, Sun, TriangleAlert, Unlock } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { call, type Context } from '../api/client';
@@ -265,12 +265,17 @@ function AgendaItem({ icon, tone, title, detail, onClick, action }: { icon: Reac
 }
 
 function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
-  const mv = useMotionValue(0);
+  const reduced = useReducedMotion() || new URLSearchParams(window.location.search).has('still');
+  const mv = useMotionValue(reduced ? value : 0);
   const rounded = useTransform(mv, (v) => Math.round(v));
   useEffect(() => {
+    if (reduced) {
+      mv.set(value);
+      return;
+    }
     const controls = animate(mv, value, { duration: 0.9, ease: [0.22, 1, 0.36, 1] });
     return () => controls.stop();
-  }, [mv, value]);
+  }, [mv, value, reduced]);
   return (
     <div className={`stat stat-${tone}`}>
       <motion.span className="stat-value tabular">{rounded}</motion.span>

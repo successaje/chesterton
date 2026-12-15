@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { getContext, type Context } from './api/client';
 import { ToastProvider } from './components/ui';
@@ -31,9 +32,19 @@ export function App() {
   }
   if (!ctx) return null;
 
+  // Respect the OS "reduce motion" setting; `?still` turns motion off for screenshots.
+  const still = new URLSearchParams(window.location.search).has('still');
   return (
-    <ToastProvider>
-      {ctx.moduleKey === 'chesterton-issue-panel' ? <IssuePanel ctx={ctx} /> : ctx.moduleKey === 'chesterton-settings' ? <Settings ctx={ctx} /> : <Home ctx={ctx} />}
-    </ToastProvider>
+    <MotionConfig reducedMotion={still ? 'always' : 'user'}>
+      <ToastProvider>
+        {ctx.moduleKey === 'chesterton-issue-panel' ? (
+          <IssuePanel ctx={ctx} />
+        ) : ctx.moduleKey === 'chesterton-settings' ? (
+          <Settings ctx={ctx} />
+        ) : (
+          <Home ctx={ctx} />
+        )}
+      </ToastProvider>
+    </MotionConfig>
   );
 }
