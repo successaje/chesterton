@@ -9,7 +9,7 @@ Some assumptions are about how the organisation is structured: "Team Payments ow
 | `team_owns_component` | A team still owns a Compass component | `read:graph:team:atlassian`, `read:graph:component:compass` |
 | `user_in_team` | A person is still a member of a team | `read:graph:user:atlassian`, `read:graph:team:atlassian` |
 
-The queries are defined in [`src/graph/queries.ts`](../src/graph/queries.ts). Each one returns rows only when the assumption holds.
+The queries are defined in [`src/graph/queries.ts`](../src/graph/queries.ts). Each one returns one row per match and never an aggregate (`collect()` always returns exactly one row, even when nothing matched), so the check counts rows.
 
 ## Two platform rules that shape the design
 
@@ -41,5 +41,5 @@ Until the queries are registered, graph checks show *Could not check: query is n
 
 ## Caveats
 
-- If a user lacks a scope or can't see an object, the graph returns empty results rather than an error. For `expect: non_empty` this reads as *broken*, so re-check as someone who can see the team.
+- If a user lacks a scope or can't see an object, the graph returns empty results rather than an error. So Chesterton only accepts an **empty** answer from the fence's owner. For anyone else, an empty answer shows as *Could not check* and the last result stands. A viewer who can't see a team can never reopen a fence for everyone.
 - The registration endpoint and the node property names (`displayName`, `name`) follow the current Teamwork Graph documentation. Check them with `--dry-run` and a first registration on a test site.

@@ -22,10 +22,12 @@ The Bitbucket companion requests only `read:pullrequest:bitbucket` and `read:rep
 
 ## Who sees what
 
-- Resolvers and Rovo actions read Jira **as the calling user**, so an agent or panel never reveals a work item the person can't open.
+- Resolvers and Rovo actions read work item content **as the calling user**, so an agent or panel never reveals a work item the person can't open. When someone asks the agent about a work item they can't see, the agent says it can't find it, and doesn't list its fences either.
+- Live previews of a check in the fence editor run **as the viewer**, so a JQL preview can't count work in projects they can't browse.
 - Fences themselves are visible to everyone who can use Chesterton on the site, like a shared decision log. Don't put secrets in them.
 - Assumption checks against Jira run **as the app**, so every viewer sees the same verdict and a person without access to a linked work item can't make it look "gone".
-- Teamwork Graph checks can only run as a user, so they run as the viewing user. See [teamwork-graph.md](teamwork-graph.md) for the caveat.
+- Teamwork Graph checks can only run as a user, so they run as the viewing user. An empty answer is only trusted from the fence's owner. See [teamwork-graph.md](teamwork-graph.md).
+- Settings can only be changed from the admin page, which Jira shows only to admins. The resolver checks the module, so the issue panel can't call it.
 - Triggers and the nightly job run as the app, and post comments only on work items linked to or creating the event.
 
 ## Threat model highlights
@@ -37,7 +39,9 @@ The Bitbucket companion requests only `read:pullrequest:bitbucket` and `read:rep
 | A corrupt fences file silently disables checks | The merge check **fails closed** on a file it can't parse |
 | History edited to hide an override | Events are hash-chained, and the UI shows whether the chain is intact |
 | Overrides with no explanation | An override needs a written reason, which is recorded |
-| Noisy bot comments | Comments need a match above the admin threshold. `ignoreSelf` prevents loops |
+| Noisy bot comments | Comments need a match above the admin threshold. `ignoreSelf` prevents loops. A work item's own fences never count as contradictions |
+| Duplicate comments when many events race | Saves are compare-and-set on status and `updatedAt`. Only the invocation that saved a status change comments |
+| A slow nightly run overwriting a retirement | The same compare-and-set: an evaluation that started before an edit is discarded |
 | Bad regex in a guard | Invalid patterns are matched as literal text instead of throwing |
 
 ## Reporting a vulnerability
