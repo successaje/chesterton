@@ -21,7 +21,7 @@
 <p align="center">
   <img alt="Built on Atlassian Forge" src="https://img.shields.io/badge/Forge-Runs_on_Atlassian-0052CC" />
   <img alt="Rovo agent, skill and MCP" src="https://img.shields.io/badge/Rovo-agent_·_skill_·_MCP-6554C0" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-167_passing-1F845A" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-171_passing-1F845A" />
   <img alt="Codegeist 2026" src="https://img.shields.io/badge/Codegeist-2026-C8792C" />
 </p>
 
@@ -202,17 +202,20 @@ src/
   forge/       Resolvers, triggers, Rovo actions, demo data, comment templates
 static/app/    Custom UI: React 19, Vite, Atlassian design tokens, Motion
 apps/bitbucket Companion Forge app: the merge check
+site/          Landing site: React 19, three.js hero, the live assumption compiler
 rovo/          Agent prompt and the reusable Rovo skill (SKILL.md)
-scripts/       Teamwork Graph query registration
-test/          Vitest suites for core, service, merge check
+scripts/       Teamwork Graph query registration, manifest validation
+test/          Vitest suites for core, service, adapters, races, merge check
 docs/          Architecture, assumptions, MCP, Bitbucket, Teamwork Graph, security, demo
 ```
 
 ```bash
-npm test                         # 160 core, service and adapter tests
+npm test                         # 164 core, service and adapter tests
 npm run typecheck && npm run lint
+npm run manifest:check           # Forge's own manifest validator, no login needed
 npm --prefix static/app run dev  # the full UI on a realistic sample workspace, no Jira needed
 npm --prefix static/app test
+npm --prefix site run dev        # the landing site
 ```
 
 The UI preview runs the real engine (compiler, matcher, status rules, weather) against a sample workspace, so you can design and test every screen without deploying. Add `?module=chesterton-issue-panel` to see the work item panel, `?module=chesterton-settings` for settings, and `?still` to turn off animation.
@@ -223,6 +226,7 @@ Design notes and trade-offs are in [docs/architecture.md](docs/architecture.md).
 - **Fail loud.** A check that can't run reports *unknown*. It never quietly passes or fails.
 - **Tamper-evident history.** Every fence event is hashed with the one before it. The UI shows whether the chain is intact.
 - **The merge check reads fences from the target branch**, so a pull request can't delete a fence to get past it.
+- **Saves are compare-and-set.** An evaluation that started before someone edited or retired a fence is discarded, and only the invocation that saved a status change posts the comment.
 - **Two apps, by necessity.** Forge apps can't combine Jira (site) and Bitbucket (workspace) scopes, so the merge check is a small companion app that reads fences-as-code.
 
 ## How Chesterton compares
