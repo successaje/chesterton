@@ -4,13 +4,6 @@ app:
   id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
   runtime:
     name: nodejs24.x
-  rovo:
-    tag: fence
-    description: Decisions that guard code and work, and reopen themselves when their assumptions break.
-    keywords:
-      - decisions
-      - guardrails
-      - why
 
 modules:
   jira:issuePanel:
