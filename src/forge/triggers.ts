@@ -2,7 +2,7 @@ import { addComment, getWorkItemText, jiraFacts } from '../adapters/jira';
 import type { Fence } from '../core/types';
 import { ensureMigrated, migrate } from '../storage/sql';
 import { getService, getSettings } from './context';
-import { contradictionComment, statusChangeComment } from './messages';
+import { contradictionComment } from './messages';
 
 /**
  * Jira product events and the scheduled job. These run as the app, with no
@@ -34,16 +34,6 @@ function hasCounts(fence: Fence): boolean {
   return fence.assumptions.some((a) => a.check?.type === 'jql_count');
 }
 
-async function notifyLinked(changed: Awaited<ReturnType<ReturnType<typeof getService>['evaluateAll']>>['changed']): Promise<void> {
-  const settings = await getSettings();
-  if (!settings.commentOnStatusChange) return;
-  for (const result of changed) {
-    for (const key of result.fence.linkedIssues.slice(0, 10)) {
-      await addComment(key, statusChangeComment(result)).catch((e) => console.warn(`Could not comment on ${key}`, e));
-    }
-  }
-}
-
 /**
  * On work item created or updated:
  * 1. re-check fences that watch this work item, or count work items;
@@ -56,18 +46,19 @@ export async function onIssueEvent(event: IssueEvent): Promise<void> {
   await ensureMigrated();
   const service = getService();
 
-  const { changed } = await service.evaluateAll(jiraFacts(), {
+  // Linked work items hear about status changes from the service itself.
+  await service.evaluateAll(jiraFacts(), {
     keepGraph: true,
     only: (f) => watchesIssue(f, issueKey) || hasCounts(f),
   });
-  await notifyLinked(changed);
 
   if (event.eventType !== 'avi:jira:created:issue') return;
   const settings = await getSettings();
   if (!settings.commentOnContradiction) return;
   const work = await getWorkItemText(issueKey);
   if (!work) return;
-  const matches = await service.checkWork({
+  // Fences attached to this work item (its own incident, say) are not contradictions.
+  const { contradictions: matches } = await service.forIssue(issueKey, {
     title: work.title,
     description: work.description,
     project: work.project,
@@ -85,6 +76,5 @@ export async function onIssueEvent(event: IssueEvent): Promise<void> {
 export async function nightly(): Promise<{ checked: number; changed: number }> {
   await ensureMigrated();
   const { checked, changed } = await getService().evaluateAll(jiraFacts(), { keepGraph: true });
-  await notifyLinked(changed);
   return { checked, changed: changed.length };
 }

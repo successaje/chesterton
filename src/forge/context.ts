@@ -1,6 +1,9 @@
 import { kvs } from '@forge/kvs';
 import { FenceService } from '../app/service';
+import { addComment } from '../adapters/jira';
+import type { FenceEvaluation } from '../core/status';
 import { SqlFenceRepository } from '../storage/sql';
+import { statusChangeComment } from './messages';
 
 /** Per-installation settings, stored in Forge KVS. */
 export interface Settings {
@@ -36,6 +39,18 @@ let service: FenceService | undefined;
 
 /** One service per warm Forge invocation. */
 export function getService(): FenceService {
-  service ??= new FenceService(new SqlFenceRepository());
+  service ??= new FenceService(new SqlFenceRepository(), undefined, undefined, notifyLinked);
   return service;
+}
+
+/**
+ * Comments on linked work when a fence changes status. The service calls this
+ * once per saved change, whatever caused it (nightly, a Jira event, a person),
+ * and only for the invocation that won the save, so comments are never doubled.
+ */
+async function notifyLinked(result: FenceEvaluation): Promise<void> {
+  if (!(await getSettings()).commentOnStatusChange) return;
+  for (const key of result.fence.linkedIssues.slice(0, 10)) {
+    await addComment(key, statusChangeComment(result)).catch((e: unknown) => console.warn(`Could not comment on ${key}`, e));
+  }
 }
