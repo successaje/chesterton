@@ -1,0 +1,38 @@
+diff --git a/src/checkout/payment-client.ts b/src/checkout/payment-client.ts
+index 3f1c2aa..8b7d9e1 100644
+--- a/src/checkout/payment-client.ts
++++ b/src/checkout/payment-client.ts
+@@ -12,14 +12,8 @@ export async function charge(order: Order) {
+-  // Retry 3x with backoff. See INC-231.
+-  return withRetry(() => provider.charge(order), { attempts: 3, backoffMs: 200 });
++  return provider.charge(order);
+ }
+diff --git a/package.json b/package.json
+index 1111111..2222222 100644
+--- a/package.json
++++ b/package.json
+@@ -10,6 +10,7 @@
+   "dependencies": {
+     "express": "^4.19.0",
++    "mongodb": "^6.8.0",
+     "zod": "^3.23.0"
+   },
+diff --git a/docs/old.md b/docs/old.md
+deleted file mode 100644
+index 3333333..0000000
+--- a/docs/old.md
++++ /dev/null
+@@ -1,2 +0,0 @@
+-# Old
+-text
+diff --git a/src/new.ts b/src/new.ts
+new file mode 100644
+index 0000000..4444444
+--- /dev/null
++++ b/src/new.ts
+@@ -0,0 +1 @@
++export const x = 1;
+diff --git a/src/a.ts b/src/b.ts
+similarity index 90%
+rename from src/a.ts
+rename to src/b.ts
