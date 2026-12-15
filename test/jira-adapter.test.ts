@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as jira from '../src/adapters/jira';
 
 /**
  * The Jira adapter against a mocked @forge/api. Checks request shapes,
@@ -33,7 +34,6 @@ vi.mock('@forge/api', () => {
   return { default: { asApp: () => requester('app'), asUser: () => requester('user') }, route };
 });
 
-const jira = await import('../src/adapters/jira');
 
 beforeEach(() => {
   calls.length = 0;
