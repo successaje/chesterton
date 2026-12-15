@@ -68,8 +68,8 @@ export function FenceCard({ fence, onOpen, index = 0 }: { fence: Fence; onOpen: 
       <h3 className="h3 fence-card-title">{fence.title}</h3>
       <p className="subtle fence-card-why">{fence.rationale}</p>
       {broken && (
-        <div className="fence-card-alert">
-          <TriangleAlert size={14} /> <span className="truncate">{broken.lastEvaluation?.observed}</span>
+        <div className={`fence-card-alert ${fence.status === 'safe_to_remove' ? 'is-clear' : ''}`}>
+          {fence.status === 'safe_to_remove' ? <CheckCircle2 size={14} /> : <TriangleAlert size={14} />} <span className="truncate">{broken.lastEvaluation?.observed}</span>
         </div>
       )}
       <div className="fence-card-foot">

@@ -1325,12 +1325,12 @@ html[data-color-mode='dark'] {
 
 .guard-builder {
   display: grid;
-  grid-template-columns: 190px 1fr auto auto;
+  grid-template-columns: 214px 1fr auto auto;
   gap: 8px;
   align-items: center;
 }
 .guard-builder:has(input + input) {
-  grid-template-columns: 190px 1fr 160px auto auto;
+  grid-template-columns: 214px 1fr 150px auto auto;
 }
 .segmented {
   display: inline-flex;
@@ -1353,4 +1353,21 @@ html[data-color-mode='dark'] {
   background: var(--surface-raised);
   color: var(--text);
   box-shadow: var(--shadow-raised);
+}
+.fence-card-alert.is-clear {
+  background: var(--teal-bg);
+  color: var(--teal-text);
+}
+.proposal-fill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.proposal-op {
+  color: var(--text-subtlest);
+  white-space: nowrap;
+}
+.callout > svg:first-child {
+  flex: none;
+  overflow: visible;
 }

@@ -258,7 +258,7 @@ function StatusBanner({ fence, onRetire }: { fence: Fence; onRetire: () => void 
         <div className="stack gap-4">
           <strong>This decision needs a fresh look</strong>
           <span className="subtle">
-            {broken.map((a) => `"${a.text}" no longer holds (${a.lastEvaluation?.observed})`).join('; ') || STATUS_HINT.under_review}.
+            {broken.map((a) => `"${a.text}" no longer holds: ${a.lastEvaluation?.observed}`).join('. ') || STATUS_HINT.under_review}.
           </span>
         </div>
       </div>
