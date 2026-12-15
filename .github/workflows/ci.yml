@@ -23,7 +23,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm run manifest:check
       - run: npm test
 
   ui:
@@ -42,3 +41,5 @@ jobs:
       - run: npm --prefix static/app ci
       - run: npm --prefix static/app test
       - run: npm --prefix static/app run build
+      # Needs the UI build: the validator checks that every resource folder exists.
+      - run: npm run manifest:check
