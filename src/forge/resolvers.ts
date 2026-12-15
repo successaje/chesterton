@@ -2,7 +2,7 @@ import Resolver from '@forge/resolver';
 import { NotFound, ValidationFailed } from '../app/service';
 import { describeCheck, evaluateCheck } from '../core/checks';
 import { compileAssumption } from '../core/compile';
-import type { Check, Confirmation, FenceStatus } from '../core/types';
+import type { Check, Confirmation, Fence, FenceStatus } from '../core/types';
 import type { FenceInput } from '../core/validate';
 import { graphAvailable, graphRowCount } from '../adapters/graph';
 import { getWorkItemText, jiraFacts, listProjectKeys, lookupIssues } from '../adapters/jira';
@@ -22,6 +22,7 @@ export type Result<T> =
 
 interface Ctx {
   accountId?: string;
+  moduleKey?: string;
   extension?: { issue?: { key?: string }; project?: { key?: string } };
 }
 
@@ -57,7 +58,21 @@ function actor(context: Ctx): string {
  * as "gone" (and every viewer sees the same truth). Teamwork Graph can only run
  * as a user, so graph checks use the viewer: see docs/teamwork-graph.md.
  */
-const userFacts = () => jiraFacts(graphRowCount);
+const userFacts = (viewer?: string, fence?: Pick<Fence, 'ownerAccountId'>) => {
+  // The graph hides what the viewer can't see, so an empty answer from someone
+  // else is not evidence. Only the owner's view may record "no longer true".
+  const trustEmpty = !!viewer && viewer === fence?.ownerAccountId;
+  return jiraFacts(async (query, params) => {
+    const rows = await graphRowCount(query, params);
+    if (rows === 0 && !trustEmpty) throw new Error('Not confirmed from your view of the Teamwork Graph; the owner\'s next visit re-checks it');
+    return rows;
+  });
+};
+
+/** Facts for previews: everything as the viewer, so a preview reveals nothing they can't see. */
+const previewFacts = () => jiraFacts(graphRowCount, { asUser: true });
+
+const SETTINGS_MODULE = 'chesterton-settings';
 
 const resolver = new Resolver();
 
@@ -78,7 +93,7 @@ resolver.define(
       labels: work?.labels,
     });
     // Refresh attached fences as the viewer, so Teamwork Graph checks stay current.
-    const refreshed = await Promise.all(attached.map((f) => service.evaluate(f.id, userFacts(), {}, context.accountId)));
+    const refreshed = await Promise.all(attached.map((f) => service.evaluate(f.id, userFacts(context.accountId, f), {}, context.accountId)));
     return {
       issueKey,
       work,
@@ -96,9 +111,10 @@ resolver.define(
   'getFence',
   wrap(async (p: { id: string; refresh?: boolean }, context) => {
     const service = getService();
+    const stored = await service.get(p.id);
     const fence = p.refresh
-      ? (await service.evaluate(p.id, userFacts(), {}, context.accountId)).fence
-      : await service.get(p.id);
+      ? (await service.evaluate(stored.id, userFacts(context.accountId, stored), {}, context.accountId)).fence
+      : stored;
     const history = await service.history(fence.id);
     return { fence, ...history };
   }),
@@ -108,13 +124,13 @@ resolver.define('createFence', wrap(async (p: { input: FenceInput; issueKey?: st
   const service = getService();
   const origin = p.issueKey ? ({ kind: 'decision', issueKey: p.issueKey } as const) : ({ kind: 'manual' } as const);
   const fence = await service.create(p.input, actor(context), origin);
-  return (await service.evaluate(fence.id, userFacts(), {}, context.accountId)).fence;
+  return (await service.evaluate(fence.id, userFacts(context.accountId, fence), {}, context.accountId)).fence;
 }));
 
 resolver.define('updateFence', wrap(async (p: { id: string; input: FenceInput }, context) => {
   const service = getService();
   const fence = await service.update(p.id, p.input, actor(context));
-  return (await service.evaluate(fence.id, userFacts(), {}, context.accountId)).fence;
+  return (await service.evaluate(fence.id, userFacts(context.accountId, fence), {}, context.accountId)).fence;
 }));
 
 resolver.define('linkFence', wrap(async (p: { id: string; issueKey: string }, context) => getService().link(p.id, p.issueKey, actor(context))));
@@ -122,7 +138,7 @@ resolver.define('linkFence', wrap(async (p: { id: string; issueKey: string }, co
 resolver.define(
   'confirmAssumption',
   wrap(async (p: { id: string; assumptionId: string; answer: Confirmation['answer']; note?: string }, context) =>
-    (await getService().confirm(p.id, p.assumptionId, p.answer, actor(context), userFacts(), p.note)).fence,
+    (await getService().confirm(p.id, p.assumptionId, p.answer, actor(context), userFacts(context.accountId), p.note)).fence,
   ),
 );
 
@@ -150,7 +166,7 @@ resolver.define(
 /** Live preview of a check before it is saved: "currently 4 of 5 ✓". */
 resolver.define(
   'previewCheck',
-  wrap(async (p: { check: Check }) => ({ description: describeCheck(p.check), evaluation: await evaluateCheck(p.check, userFacts()) })),
+  wrap(async (p: { check: Check }) => ({ description: describeCheck(p.check), evaluation: await evaluateCheck(p.check, previewFacts()) })),
 );
 
 resolver.define('graphQueries', wrap(async () => ({ available: graphAvailable(), queries: GRAPH_QUERIES.map(({ cypher: _c, ...q }) => q) })));
@@ -172,7 +188,14 @@ resolver.define('lookupIssues', wrap(async (p: { keys: string[] }) => lookupIssu
 
 resolver.define('getSettings', wrap(async () => getSettings()));
 
-resolver.define('saveSettings', wrap(async (p: Partial<Settings>) => saveSettings(p)));
+resolver.define(
+  'saveSettings',
+  wrap(async (p: Partial<Settings>, context) => {
+    // All modules share this resolver; only the admin page may change settings.
+    if (context.moduleKey !== SETTINGS_MODULE) throw new Error('Settings can only be changed from the Chesterton admin page');
+    return saveSettings(p);
+  }),
+);
 
 resolver.define('seedDemo', wrap(async (p: { projectKey: string }, context) => seedDemo(p.projectKey, actor(context))));
 
