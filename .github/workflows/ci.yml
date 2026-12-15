@@ -43,3 +43,17 @@ jobs:
       - run: npm --prefix static/app run build
       # Needs the UI build: the validator checks that every resource folder exists.
       - run: npm run manifest:check
+
+  site:
+    name: Landing site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm install -g npm@11.3.0
+      - run: npm --prefix site ci
+      - run: npm --prefix site run build
