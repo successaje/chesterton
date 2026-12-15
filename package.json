@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm test",
     "forge": "forge",
-    "graph:register": "tsx scripts/register-graph-queries.ts"
+    "graph:register": "tsx scripts/register-graph-queries.ts",
+    "manifest:check": "tsx scripts/validate-manifest.ts"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",
@@ -36,7 +37,8 @@
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@forge/manifest": "^13.10.0"
   },
   "license": "MIT",
   "packageManager": "npm@11.3.0"
