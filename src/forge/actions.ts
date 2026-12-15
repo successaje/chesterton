@@ -16,6 +16,14 @@ import { getService } from './context';
  * over nested JSON. Structured data follows for clients that want it.
  */
 
+/**
+ * Rovo actions are invoked by a person, so Jira reads that *show* content
+ * (titles, summaries) run as that person: an agent must never reveal a work
+ * item the user cannot open. Assumption checks run as the app so that every
+ * person sees the same verdict.
+ */
+const AS_USER = { asUser: true } as const;
+
 interface ActionContext {
   accountId?: string;
 }
@@ -81,14 +89,14 @@ export async function why(payload: Payload) {
 
     if (commits.length === 0 && /^[A-Z][A-Z0-9_]+-\d+$/i.test(subject)) {
       const { attached } = await service.forIssue(subject, { title: '' });
-      const [issue] = await lookupIssues([subject]);
+      const [issue] = await lookupIssues([subject], AS_USER);
       const lines = attached.length
         ? [`${subject} is guarded by ${attached.length} fence${attached.length === 1 ? '' : 's'}:`, ...attached.map(fenceSummary)]
         : [`No fences are attached to ${subject}${issue ? ` ("${issue.summary}")` : ''}.`];
       return { summary: lines.join('\n\n'), fences: attached };
     }
 
-    const trail = await service.explain(subject || 'this code', commits, (keys) => lookupIssues(keys));
+    const trail = await service.explain(subject || 'this code', commits, (keys) => lookupIssues(keys, AS_USER));
     const lines = [trail.headline, ...trail.entries.slice(0, 8).map((e) => `- [${e.kind}] ${e.key} "${e.title}": ${e.why}${e.commits.length ? ` (commits ${e.commits.join(', ')})` : ''}`)];
     for (const r of trail.reversals) lines.push(`- Removed before in "${r.revertedSubject}" and put back in ${r.revertCommit.slice(0, 7)} on ${r.date}.`);
     lines.push(`Risk of removing it: ${trail.risk}.`);
@@ -158,7 +166,7 @@ export async function recordDecision(payload: Payload, context: ActionContext) {
   return run(async () => {
     if (!context.accountId) return { error: 'Only a signed-in person can record a decision' };
     const assumptionText = str(payload, 'assumption');
-    const proposal = assumptionText ? compileAssumption(assumptionText, { projectKeys: await listProjectKeys() }) : null;
+    const proposal = assumptionText ? compileAssumption(assumptionText, { projectKeys: await listProjectKeys(AS_USER) }) : null;
     const usable = proposal && proposal.tier === 'auto' && proposal.needsInput.length === 0;
     const issueKey = str(payload, 'issueKey') || payload.context?.jira?.issueKey || '';
     const service = getService();
@@ -180,6 +188,7 @@ export async function recordDecision(payload: Payload, context: ActionContext) {
       context.accountId,
       issueKey ? { kind: 'decision', issueKey } : { kind: 'manual' },
     );
+    // Judge assumptions as the app (the organisation's view), not as this person.
     const evaluated = (await service.evaluate(fence.id, jiraFacts())).fence;
     const note = proposal
       ? usable
