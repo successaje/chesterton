@@ -70,8 +70,19 @@ export type Check =
   | { type: 'user_active'; accountId: string; displayName?: string }
   /** Today is before (or after) a date, e.g. a contract renewal. ISO date. */
   | { type: 'date'; op: 'before' | 'after'; date: string }
-  /** A Teamwork Graph Cypher query returns rows (or returns none). */
-  | { type: 'graph'; cypher: string; expect: 'non_empty' | 'empty'; description?: string };
+  /**
+   * A Teamwork Graph query returns rows (or returns none). `query` names a
+   * persisted query from the app's catalog (raw Cypher is not allowed at
+   * runtime). Graph checks run as the signed-in user, so they are refreshed
+   * whenever someone views the fence rather than by the nightly job.
+   */
+  | {
+      type: 'graph';
+      query: string;
+      params: Record<string, string>;
+      expect: 'non_empty' | 'empty';
+      description?: string;
+    };
 
 /**
  * How Chesterton can know whether an assumption is true.
