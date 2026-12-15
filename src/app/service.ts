@@ -207,6 +207,11 @@ export class FenceService {
     return this.repo.appendEvent({ fenceId: fence.id, type: 'override', actorAccountId, data: { where, reason: reason.trim() } });
   }
 
+  /** Records that new work was flagged as going against this fence. */
+  async recordContradiction(fenceId: string, where: string, reason: string, score: number): Promise<FenceEvent> {
+    return this.repo.appendEvent({ fenceId, type: 'contradiction_flagged', data: { where, reason, score } });
+  }
+
   // ── Evaluating ─────────────────────────────────────────────────────────
 
   async evaluate(idOrKey: string, facts: FactProvider, options: EvaluateOptions = {}, actorAccountId?: string): Promise<FenceEvaluation> {
