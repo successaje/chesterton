@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chesterton · Every fence has a reason</title>
+    <meta
+      name="description"
+      content="Chesterton remembers why your team decided something, guards it in Jira, Bitbucket and coding agents, and tells you when the reason is gone."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0b0a" />
+    <link rel="icon" type="image/svg+xml" href="./fence.svg" />
+    <script>
+      // Apply the saved theme before first paint, so there is no flash.
+      (function () {
+        try {
+          var pref = localStorage.getItem('chesterton-theme') || 'system';
+          var dark =
+            pref === 'dark' ||
+            (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.dataset.theme = dark ? 'dark' : 'light';
+          root.dataset.themePref = pref;
+          root.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
