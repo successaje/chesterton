@@ -22,8 +22,10 @@ The Bitbucket companion requests only `read:pullrequest:bitbucket` and `read:rep
 
 ## Who sees what
 
-- Resolvers and Rovo actions run with the calling user's identity, so Jira lookups made as the user respect their permissions.
-- Teamwork Graph checks always run as the viewing user.
+- Resolvers and Rovo actions read Jira **as the calling user**, so an agent or panel never reveals a work item the person can't open.
+- Fences themselves are visible to everyone who can use Chesterton on the site, like a shared decision log. Don't put secrets in them.
+- Assumption checks against Jira run **as the app**, so every viewer sees the same verdict and a person without access to a linked work item can't make it look "gone".
+- Teamwork Graph checks can only run as a user, so they run as the viewing user. See [teamwork-graph.md](teamwork-graph.md) for the caveat.
 - Triggers and the nightly job run as the app, and post comments only on work items linked to or creating the event.
 
 ## Threat model highlights

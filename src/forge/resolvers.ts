@@ -51,8 +51,13 @@ function actor(context: Ctx): string {
   return context.accountId;
 }
 
-/** Facts as the viewing user, including Teamwork Graph checks. */
-const userFacts = () => jiraFacts(graphRowCount, { asUser: true });
+/**
+ * Facts for re-checking a fence while someone looks at it. Jira facts are read
+ * as the app, so a viewer who cannot open a linked work item never records it
+ * as "gone" (and every viewer sees the same truth). Teamwork Graph can only run
+ * as a user, so graph checks use the viewer: see docs/teamwork-graph.md.
+ */
+const userFacts = () => jiraFacts(graphRowCount);
 
 const resolver = new Resolver();
 

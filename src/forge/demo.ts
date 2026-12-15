@@ -152,7 +152,7 @@ export async function seedDemo(projectKey: string, actorAccountId: string): Prom
   const keys: string[] = [];
   for (const { input, issue } of fences) {
     const fence = await service.create(input, actorAccountId, issue ? { kind: 'incident', issueKey: issue } : { kind: 'manual' });
-    await service.evaluate(fence.id, jiraFacts(undefined, { asUser: true }));
+    await service.evaluate(fence.id, jiraFacts());
     keys.push(fence.key);
   }
 
