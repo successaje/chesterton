@@ -92,16 +92,17 @@ export function FenceCard({ fence, onOpen, index = 0 }: { fence: Fence; onOpen: 
   );
 }
 
-export function AssumptionRow({ assumption, onConfirm, busy }: { assumption: Assumption; onConfirm?: (answer: 'still_true' | 'no_longer_true') => void; busy?: boolean }) {
+export function AssumptionRow({ assumption, onConfirm, busy, fenceStatus }: { assumption: Assumption; onConfirm?: (answer: 'still_true' | 'no_longer_true') => void; busy?: boolean; fenceStatus?: Fence['status'] }) {
   const ev = assumption.lastEvaluation;
+  const gone = fenceStatus === 'safe_to_remove' && assumption.role === 'reason' && ev?.state === 'broken';
   const needsPerson = assumption.tier !== 'auto';
   return (
-    <div className={`assumption assumption-${ev?.state ?? 'none'}`}>
-      <StateIcon state={ev?.state} />
+    <div className={`assumption assumption-${gone ? 'gone' : (ev?.state ?? 'none')}`}>
+      {gone ? <CheckCircle2 size={18} color="var(--teal-text)" aria-label="Reason gone" style={{ flex: 'none' }} /> : <StateIcon state={ev?.state} />}
       <div className="grow stack gap-4">
         <div className="row-top spread">
           <span className="assumption-text">{assumption.text}</span>
-          <span className="assumption-role">{assumption.role === 'reason' ? 'Reason' : 'Condition'}</span>
+          <span className="assumption-role">{gone ? 'Reason gone' : assumption.role === 'reason' ? 'Reason' : 'Condition'}</span>
         </div>
         <div className="row wrap gap-12">
           <TierBadge tier={assumption.tier} />
@@ -138,16 +139,23 @@ export function guardLabel(g: GuardRule): string {
   }
 }
 
-export function GuardRow({ guard }: { guard: GuardRule }) {
+export function GuardRow({ guard, fenceStatus }: { guard: GuardRule; fenceStatus?: Fence['status'] }) {
   const Icon = GUARD_ICON[guard.type];
+  const cleared = fenceStatus === 'safe_to_remove';
   return (
     <div className="guard">
       <Icon size={16} color="var(--text-subtle)" />
       <span className="grow">{guardLabel(guard)}</span>
-      <span className={`guard-mode guard-mode-${guard.mode}`}>
-        {guard.mode === 'block' ? <Ban size={12} /> : <ShieldAlert size={12} />}
-        {guard.mode === 'block' ? 'Blocks' : 'Warns'}
-      </span>
+      {cleared ? (
+        <span className="guard-mode guard-mode-clear" title={`Would ${guard.mode} while the fence stands`}>
+          <CheckCircle2 size={12} /> Cleared
+        </span>
+      ) : (
+        <span className={`guard-mode guard-mode-${guard.mode}`}>
+          {guard.mode === 'block' ? <Ban size={12} /> : <ShieldAlert size={12} />}
+          {guard.mode === 'block' ? 'Blocks' : 'Warns'}
+        </span>
+      )}
     </div>
   );
 }

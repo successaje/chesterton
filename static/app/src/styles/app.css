@@ -1371,3 +1371,10 @@ html[data-color-mode='dark'] {
   flex: none;
   overflow: visible;
 }
+.assumption-gone {
+  border-color: color-mix(in srgb, var(--teal-bold) 40%, var(--border));
+  background: color-mix(in srgb, var(--teal-bg) 60%, var(--surface));
+}
+.guard-mode-clear {
+  color: var(--teal-text);
+}

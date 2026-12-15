@@ -146,6 +146,7 @@ export function FenceDetail({ fenceId, onClose, onChanged, onEdit, siteUrl }: Pr
                   <AssumptionRow
                     key={a.id}
                     assumption={a}
+                    fenceStatus={fence.status}
                     busy={busy === a.id}
                     onConfirm={
                       fence.status === 'retired' || fence.status === 'superseded'
@@ -164,7 +165,7 @@ export function FenceDetail({ fenceId, onClose, onChanged, onEdit, siteUrl }: Pr
               <section className="stack gap-8">
                 <h3 className="eyebrow">Guards in code</h3>
                 {fence.guards.map((g, i) => (
-                  <GuardRow key={i} guard={g} />
+                  <GuardRow key={i} guard={g} fenceStatus={fence.status} />
                 ))}
                 <span className="body-sm subtlest">Enforced in Bitbucket merge checks and for coding agents over MCP.</span>
               </section>
