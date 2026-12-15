@@ -1,0 +1,23 @@
+{
+  "name": "chesterton",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chesterton: decisions that guard code and work, and wake up when their assumptions break. A Forge app for Jira, Bitbucket and Rovo.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "forge": "forge"
+  },
+  "dependencies": {
+    "picomatch": "^4.0.7"
+  }
+}
