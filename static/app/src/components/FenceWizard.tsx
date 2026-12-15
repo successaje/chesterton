@@ -233,7 +233,12 @@ function AssumptionsStep({ drafts, onChange, errors }: { drafts: Draft[]; onChan
             <input
               className="input"
               {...p}
-              autoFocus
+              ref={(el) => {
+                if (el && !el.dataset.focused) {
+                  el.dataset.focused = '1';
+                  setTimeout(() => el.focus(), 220);
+                }
+              }}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && proposal && (e.preventDefault(), add(proposal))}
@@ -279,22 +284,53 @@ function AssumptionsStep({ drafts, onChange, errors }: { drafts: Draft[]; onChan
 }
 
 function ProposalCard({ proposal, onAdd }: { proposal: Proposal; onAdd: (p: Proposal, proxy?: boolean) => void }) {
-  const ready = proposal.check && proposal.needsInput.length === 0;
-  const preview = useCheckPreview(ready ? proposal.check : undefined);
+  // The compiler may leave a field blank (JQL, a key, a date). Let people fill it in place.
+  const [check, setCheck] = useState<CheckType | undefined>(proposal.check);
+  useEffect(() => setCheck(proposal.check), [proposal]);
+  const complete = !!check && isComplete(check);
+  const preview = useCheckPreview(complete ? check : undefined);
+  const effective: Proposal = complete ? { ...proposal, tier: 'auto', check, needsInput: [] } : proposal;
+  const tier = complete ? 'auto' : proposal.tier === 'auto' ? 'manual' : proposal.tier;
+
   return (
     <motion.div className="proposal" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
       <div className="spread">
         <div className="row gap-12">
-          <TierBadge tier={ready ? 'auto' : proposal.tier === 'auto' ? 'manual' : proposal.tier} />
+          <TierBadge tier={tier} />
           <span className="assumption-role">{proposal.role}</span>
         </div>
-        <Button size="sm" variant="primary" icon={<Plus />} onClick={() => onAdd(proposal)}>
-          Add <span className="kbd">↵</span>
+        <Button size="sm" variant="primary" icon={<Plus />} onClick={() => onAdd(effective)}>
+          Add
         </Button>
       </div>
       <p className="proposal-why">{proposal.explanation}</p>
-      {preview && (
-        <div className={`proposal-preview proposal-preview-${preview.evaluation.state}`}>
+
+      {check?.type === 'jql_count' && (
+        <div className="proposal-fill">
+          <span className="mono proposal-op">count(</span>
+          <input
+            className="input input-sm mono grow"
+            value={check.jql}
+            placeholder='project = MOB AND labels = "mobile-client"'
+            onChange={(e) => setCheck({ ...check, jql: e.target.value })}
+            aria-label="JQL that finds the work items"
+          />
+          <span className="mono proposal-op">) {check.op} {check.value}</span>
+        </div>
+      )}
+      {(check?.type === 'issue_status' || check?.type === 'issue_exists') && !check.issueKey && (
+        <div className="proposal-fill">
+          <input className="input input-sm mono" placeholder="INC-231" value={check.issueKey} onChange={(e) => setCheck({ ...check, issueKey: e.target.value.toUpperCase() })} aria-label="Work item key" />
+        </div>
+      )}
+      {check?.type === 'date' && !check.date && (
+        <div className="proposal-fill">
+          <input type="date" className="input input-sm" value={check.date} onChange={(e) => setCheck({ ...check, date: e.target.value })} aria-label="Date" />
+        </div>
+      )}
+
+      {preview ? (
+        <motion.div key={preview.evaluation.observed} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} className={`proposal-preview proposal-preview-${preview.evaluation.state}`}>
           <StateIcon state={preview.evaluation.state} />
           <div className="stack gap-4">
             <span className="mono">{preview.description}</span>
@@ -302,9 +338,11 @@ function ProposalCard({ proposal, onAdd }: { proposal: Proposal; onAdd: (p: Prop
               <strong>Right now:</strong> {preview.evaluation.observed}
             </span>
           </div>
-        </div>
+        </motion.div>
+      ) : (
+        check && !complete && <span className="body-sm subtle">Fill this in and Chesterton will check it right away, then every night.</span>
       )}
-      {proposal.needsInput.length > 0 && <span className="body-sm subtle">Needs: {proposal.needsInput.join(', ')}. You can fill it in after adding.</span>}
+
       {proposal.proxy && (
         <div className="proposal-proxy">
           <Sparkles size={14} color="var(--brand)" />
@@ -320,17 +358,36 @@ function ProposalCard({ proposal, onAdd }: { proposal: Proposal; onAdd: (p: Prop
   );
 }
 
+function isComplete(check: CheckType): boolean {
+  switch (check.type) {
+    case 'jql_count':
+      return check.jql.trim().length > 0 && !check.jql.includes('<');
+    case 'issue_status':
+    case 'issue_exists':
+      return /^[A-Z][A-Z0-9_]+-\d+$/.test(check.issueKey);
+    case 'date':
+      return /^\d{4}-\d{2}-\d{2}$/.test(check.date);
+    case 'user_active':
+      return check.accountId.length > 0;
+    case 'graph':
+      return Object.values(check.params).every((v) => v.trim().length > 0);
+  }
+}
+
 function useCheckPreview(check?: CheckType) {
   const [preview, setPreview] = useState<{ description: string; evaluation: Evaluation }>();
   const json = useMemo(() => (check ? JSON.stringify(check) : ''), [check]);
   useEffect(() => {
     if (!check) return setPreview(undefined);
     let live = true;
-    call('previewCheck', { check })
-      .then((r) => live && setPreview(r))
-      .catch(() => live && setPreview(undefined));
+    const t = setTimeout(() => {
+      call('previewCheck', { check })
+        .then((r) => live && setPreview(r))
+        .catch(() => live && setPreview(undefined));
+    }, 350);
     return () => {
       live = false;
+      clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [json]);
