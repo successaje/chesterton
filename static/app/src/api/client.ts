@@ -1,0 +1,77 @@
+import type { Api, ApiError, ApiName, Result } from './types';
+
+/** Thrown for resolver errors, carrying field-level validation messages. */
+export class ApiFailure extends Error {
+  constructor(public readonly error: ApiError) {
+    super(error.message);
+    this.name = 'ApiFailure';
+  }
+}
+
+export interface Context {
+  moduleKey: string;
+  accountId?: string;
+  issueKey?: string;
+  siteUrl?: string;
+  colorMode?: 'light' | 'dark';
+  mock: boolean;
+}
+
+/** True inside a Forge Custom UI iframe. */
+export function inForge(): boolean {
+  return typeof window !== 'undefined' && window.self !== window.top && !new URLSearchParams(window.location.search).has('mock');
+}
+
+let mockImpl: typeof import('./mock') | undefined;
+
+export async function call<N extends ApiName>(name: N, payload: Api[N][0] = {} as Api[N][0]): Promise<Api[N][1]> {
+  let result: Result<Api[N][1]>;
+  if (inForge()) {
+    const { invoke } = await import('@forge/bridge');
+    result = (await invoke(name, payload as Record<string, unknown>)) as Result<Api[N][1]>;
+  } else {
+    mockImpl ??= await import('./mock');
+    result = await mockImpl.mockCall(name, payload);
+  }
+  if (!result.ok) throw new ApiFailure(result.error);
+  return result.data;
+}
+
+export async function getContext(): Promise<Context> {
+  if (!inForge()) {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      moduleKey: params.get('module') ?? 'chesterton-home',
+      accountId: 'demo-user',
+      issueKey: params.get('issue') ?? 'SHOP-142',
+      siteUrl: 'https://acme.atlassian.net',
+      mock: true,
+    };
+  }
+  const { view } = await import('@forge/bridge');
+  const ctx = (await view.getContext()) as {
+    moduleKey: string;
+    accountId?: string;
+    siteUrl?: string;
+    theme?: { colorMode?: 'light' | 'dark' };
+    extension?: { issue?: { key?: string } };
+  };
+  return {
+    moduleKey: ctx.moduleKey,
+    accountId: ctx.accountId,
+    issueKey: ctx.extension?.issue?.key,
+    siteUrl: ctx.siteUrl,
+    colorMode: ctx.theme?.colorMode,
+    mock: false,
+  };
+}
+
+/** Opens a work item in Jira (or a new tab in preview mode). */
+export async function openIssue(key: string, siteUrl?: string): Promise<void> {
+  if (inForge()) {
+    const { router } = await import('@forge/bridge');
+    await router.open(`/browse/${key}`);
+  } else {
+    window.open(`${siteUrl ?? ''}/browse/${key}`, '_blank', 'noopener');
+  }
+}
