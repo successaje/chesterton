@@ -114,7 +114,9 @@ export function normaliseFenceInput(input: FenceInput): FenceInput {
     rejectedAlternatives: clean(input.rejectedAlternatives),
     linkedIssues: clean((input.linkedIssues ?? []).map((k) => k.toUpperCase())),
     scope: Object.fromEntries(
-      Object.entries(input.scope ?? {}).map(([k, v]) => [k, clean(v as string[])]).filter(([, v]) => v.length > 0),
+      Object.entries(input.scope ?? {})
+        .map(([k, v]) => [k, clean(v as string[])] as const)
+        .filter(([, v]) => v.length > 0),
     ) as FenceScope,
   };
 }

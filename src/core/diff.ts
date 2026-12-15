@@ -99,7 +99,7 @@ const MANIFESTS: Array<{
   {
     test: (p) => /(^|\/)requirements[^/]*\.txt$/.test(p),
     ecosystem: 'pypi',
-    extract: (l) => /^\s*([A-Za-z0-9][\w.-]*)\s*(?:[=<>~!\[;]|$)/.exec(l)?.[1] ?? null,
+    extract: (l) => /^\s*([A-Za-z0-9][\w.-]*)\s*(?:[=<>~![;]|$)/.exec(l)?.[1] ?? null,
   },
   {
     test: (p) => p.endsWith('go.mod'),
