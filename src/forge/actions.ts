@@ -24,9 +24,13 @@ import { getService } from './context';
  */
 const AS_USER = { asUser: true } as const;
 
+/** The Forge invocation context. The calling person is `principal.accountId`. */
 interface ActionContext {
+  principal?: { accountId?: string };
   accountId?: string;
 }
+
+const callerOf = (context?: ActionContext) => context?.principal?.accountId ?? context?.accountId;
 
 type Payload = Record<string, unknown> & { context?: { jira?: { issueKey?: string } } };
 
@@ -88,8 +92,10 @@ export async function why(payload: Payload) {
     if (!subject && commits.length === 0) return { summary: 'Tell me which work item or file you are asking about.' };
 
     if (commits.length === 0 && /^[A-Z][A-Z0-9_]+-\d+$/i.test(subject)) {
-      const { attached } = await service.forIssue(subject, { title: '' });
       const [issue] = await lookupIssues([subject], AS_USER);
+      // Say nothing about work the caller cannot open, not even its fences.
+      if (!issue) return { summary: `I can't find ${subject.toUpperCase()}, or you don't have access to it.` };
+      const { attached } = await service.forIssue(subject, { title: '' });
       const lines = attached.length
         ? [`${subject} is guarded by ${attached.length} fence${attached.length === 1 ? '' : 's'}:`, ...attached.map(fenceSummary)]
         : [`No fences are attached to ${subject}${issue ? ` ("${issue.summary}")` : ''}.`];
@@ -164,7 +170,8 @@ export async function weather() {
 /** Records a decision from a conversation, compiling its assumption into a check when possible. */
 export async function recordDecision(payload: Payload, context: ActionContext) {
   return run(async () => {
-    if (!context.accountId) return { error: 'Only a signed-in person can record a decision' };
+    const caller = callerOf(context);
+    if (!caller) return { error: 'Only a signed-in person can record a decision' };
     const assumptionText = str(payload, 'assumption');
     const proposal = assumptionText ? compileAssumption(assumptionText, { projectKeys: await listProjectKeys(AS_USER) }) : null;
     const usable = proposal && proposal.tier === 'auto' && proposal.needsInput.length === 0;
@@ -185,7 +192,7 @@ export async function recordDecision(payload: Payload, context: ActionContext) {
             ]
           : [],
       },
-      context.accountId,
+      caller,
       issueKey ? { kind: 'decision', issueKey } : { kind: 'manual' },
     );
     // Judge assumptions as the app (the organisation's view), not as this person.
