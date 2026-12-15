@@ -14,6 +14,8 @@ export interface Context {
   issueKey?: string;
   siteUrl?: string;
   colorMode?: 'light' | 'dark';
+  /** The app's UUID, for the MCP endpoint. */
+  appId?: string;
   mock: boolean;
 }
 
@@ -45,6 +47,7 @@ export async function getContext(): Promise<Context> {
       accountId: 'demo-user',
       issueKey: params.get('issue') ?? 'SHOP-142',
       siteUrl: 'https://acme.atlassian.net',
+      appId: '<your-app-id>',
       mock: true,
     };
   }
@@ -53,6 +56,7 @@ export async function getContext(): Promise<Context> {
     moduleKey: string;
     accountId?: string;
     siteUrl?: string;
+    localId?: string;
     theme?: { colorMode?: 'light' | 'dark' };
     extension?: { issue?: { key?: string } };
   };
@@ -62,6 +66,8 @@ export async function getContext(): Promise<Context> {
     issueKey: ctx.extension?.issue?.key,
     siteUrl: ctx.siteUrl,
     colorMode: ctx.theme?.colorMode,
+    // localId looks like ari:cloud:ecosystem::extension/<appId>/<envId>/static/<moduleKey>
+    appId: /extension\/([0-9a-f-]{36})\//.exec(ctx.localId ?? '')?.[1],
     mock: false,
   };
 }

@@ -59,7 +59,7 @@ export function Settings({ ctx }: { ctx: Context }) {
 
       <DemoCard />
       <ExportCard />
-      <AgentsCard siteUrl={ctx.siteUrl} />
+      <AgentsCard appId={ctx.appId} />
     </div>
   );
 }
@@ -172,16 +172,16 @@ function ExportCard() {
   );
 }
 
-function AgentsCard({ siteUrl }: { siteUrl?: string }) {
+function AgentsCard({ appId }: { appId?: string }) {
   const [copied, setCopied] = useState(false);
-  const config = JSON.stringify({ mcpServers: { atlassian: { url: 'https://mcp.atlassian.com/v1/mcp' } } }, null, 2);
+  const config = JSON.stringify({ mcpServers: { chesterton: { type: 'http', url: `https://mcp.atlassian.com/forge/${appId ?? '<your-app-id>'}` } } }, null, 2);
   return (
     <section className="card card-pad stack gap-12">
       <h2 className="h3 row gap-4">
         <Bot size={18} /> Coding agents
       </h2>
       <span className="subtle">
-        Chesterton's tools are exposed on the Atlassian Rovo MCP server once an admin turns on external access for this app. Claude Code, Cursor and other agents can then ask <em>why does this exist?</em> and check a diff before they change guarded code.
+        Once an admin turns on <strong>Expose tools via external MCP endpoint</strong> for Chesterton (Atlassian Administration → Connected apps), Claude Code, Cursor and other agents can ask <em>why does this exist?</em> and check a diff before they change guarded code. Each person signs in with their own Atlassian account.
       </span>
       <pre className="code-block">
         <code>{config}</code>
@@ -195,7 +195,7 @@ function AgentsCard({ siteUrl }: { siteUrl?: string }) {
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </pre>
-      <span className="body-sm subtlest">Site: {siteUrl ?? 'your Atlassian site'}. See docs/mcp.md in the Chesterton repository for agent instructions.</span>
+      <span className="body-sm subtlest">Add this to your agent's MCP settings. docs/mcp.md in the Chesterton repository has a ready-made skill that tells agents when to check.</span>
     </section>
   );
 }
