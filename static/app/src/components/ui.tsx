@@ -126,7 +126,16 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
 
 // ── Dialog and sheet ────────────────────────────────────────────────────────
 
+/** Panels size their iframe to content; reserve room while an overlay is open. */
+function useOverlayOpen() {
+  useEffect(() => {
+    document.body.classList.add('overlay-open');
+    return () => document.body.classList.remove('overlay-open');
+  }, []);
+}
+
 function useEscape(onClose: () => void) {
+  useOverlayOpen();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);

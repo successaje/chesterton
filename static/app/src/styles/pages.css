@@ -417,3 +417,6 @@ body.panel .guard-builder {
   top: 8px;
   right: 8px;
 }
+body.panel.overlay-open #root {
+  min-height: 720px;
+}
