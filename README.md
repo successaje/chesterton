@@ -1,5 +1,250 @@
-# Chesterton
+<p align="center">
+  <img src="static/app/public/fence.svg" width="72" alt="Chesterton logo: three fence pickets" />
+</p>
 
-> Don't take down a fence until you know why it was put up.
+<h1 align="center">Chesterton</h1>
 
-Work in progress. See `docs/` as it fills in.
+<p align="center">
+  <strong>Every fence has a reason.</strong><br />
+  Chesterton remembers why your team decided something, guards it in Jira, Bitbucket and coding agents,<br />
+  and tells you when the reason is gone and the fence can come down.
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#try-it-in-one-minute">Try it</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/demo-script.md">Demo script</a>
+</p>
+
+<p align="center">
+  <img alt="Built on Atlassian Forge" src="https://img.shields.io/badge/Forge-Runs_on_Atlassian-0052CC" />
+  <img alt="Rovo agent, skill and MCP" src="https://img.shields.io/badge/Rovo-agent_·_skill_·_MCP-6554C0" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-149_passing-1F845A" />
+  <img alt="Codegeist 2026" src="https://img.shields.io/badge/Codegeist-2026-C8792C" />
+</p>
+
+![Decision Weather: two decisions to revisit, one fence safe to remove](docs/images/weather-light.jpg)
+
+> "Don't ever take a fence down until you know the reason it was put up."
+> — G. K. Chesterton
+
+---
+
+## The problem, in five stories you have probably lived
+
+**The retry loop.** In March a payment provider timed out under load and checkout dropped 4% of orders. Someone added a retry with backoff. In June a new engineer, tidying the code, removed the "pointless" loop. The incident happened again on the first busy day.
+
+**The 2am cron job.** A server runs one cron job: a nightly CSV export. Nobody knows who reads it, so nobody dares turn it off. It has cost money for three years. Finance moved to the API eighteen months ago.
+
+**The GraphQL debate.** Every quarter someone proposes GraphQL for the mobile API, and every quarter the same people spend an hour explaining why not. The reason was "only two mobile clients". There are now four. Nobody noticed that the original reason no longer applies.
+
+**The refund rule.** After a fraud spike, refunds over $500 needed a second approver. The fraud stopped long ago. The rule still slows support down every day, and the person who wrote it has left.
+
+**The coding agent.** You ask an AI agent to "simplify the checkout module". It does a good job and removes the retry loop. It had no way to know.
+
+Each story is a **decision without its memory**. Wikis and ADRs record *what* was decided. They don't stop anyone from undoing it, and they never tell you when the reason has expired.
+
+## What Chesterton does
+
+Chesterton turns a decision into a **fence**: what was decided, why, what was rejected, and the **assumptions** that must stay true. Then it does three things:
+
+| | |
+|---|---|
+| 🧠 **Remembers** | Ask "why does this exist?" on a work item, in Rovo, or from a coding agent. Chesterton answers with the fence, the incident behind it, and the history of the code. |
+| 🛡️ **Guards** | It comments when new work goes against a decision (for example "Move sessions to MongoDB" when MongoDB was rejected). It blocks Bitbucket pull requests that remove guarded code. It tells coding agents to stop before they change it. |
+| ⏰ **Wakes up** | Every night, and on every related Jira change, it re-checks each assumption. A broken condition sends the fence **under review**. When every reason is gone, the fence becomes **safe to remove**: good news, and a signal to clean up. |
+
+The last part is what other decision tools don't do. Decisions in Chesterton reopen themselves.
+
+## See it
+
+| Decision Weather, the daily digest | The fence registry |
+|---|---|
+| ![Weather in dark mode](docs/images/weather-dark.jpg) | ![Fence registry](docs/images/registry-light.jpg) |
+| **Plain words become a live check** | **A fence whose reason is gone** |
+| ![Assumption compiler](docs/images/compiler-light.jpg) | ![Safe to remove](docs/images/safe-to-remove-dark.jpg) |
+
+On every Jira work item, the Chesterton panel warns before work starts:
+
+<img src="docs/images/issue-panel.jpg" width="420" alt="Issue panel: this may go against FENCE-2, MongoDB was considered and rejected" />
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph Record
+      A[Incident, ADR or<br/>architecture call] --> F[Fence<br/>decision · why · rejected options]
+      F --> S1[Assumptions<br/>reasons and conditions]
+    end
+    subgraph Watch["Watch: nightly and on Jira events"]
+      S1 --> C{Checks}
+      C -->|auto| J[Jira JQL counts,<br/>work item status, dates,<br/>people still active]
+      C -->|auto, as the viewer| G[Teamwork Graph:<br/>team still owns component]
+      C -->|person| P[Confirm every N days]
+    end
+    subgraph Act
+      C --> ST[Standing]
+      C --> UR[Under review]
+      C --> SR[Safe to remove]
+      F --> GU[Guards]
+      GU --> BB[Bitbucket merge check]
+      GU --> MCP[Coding agents over MCP]
+      F --> CM[Comments on<br/>contradicting work]
+    end
+```
+
+### Assumptions, honestly tiered
+
+Not everything can be checked by a machine, and Chesterton says so instead of pretending:
+
+| Tier | Example | How it is checked |
+|---|---|---|
+| 🟢 **Checked automatically** | "Fewer than 3 mobile clients", "INC-231 is still open", "Until 2027-03-31", "Lee still owns refunds", "Team Payments owns checkout-service" | JQL counts, work item status, dates, user status, or a Teamwork Graph query |
+| 🟡 **Needs a data source** | "Refund fraud is above 0.5% of volume" | A person confirms on a cadence until a source is connected. Chesterton suggests a measurable stand-in where it can |
+| ⚪ **Confirmed by a person** | "The platform team has capacity" | The person you name is asked every N days, in the Decision Weather digest |
+
+Type the assumption in plain words and the **assumption compiler** turns it into a check, showing the result *right now* before you save. See [docs/assumptions.md](docs/assumptions.md).
+
+### Reasons and conditions
+
+Each assumption has a role:
+
+- A **reason** is why the fence exists ("INC-231 is still open"). When *every* reason is gone, the fence is **safe to remove**.
+- A **condition** must stay true for the decision to hold ("fewer than 3 mobile clients"). When *any* condition breaks, the decision goes **under review**.
+
+A check that can't run, or a confirmation that is overdue, never changes a status. It shows up in the digest as something to look at. Chesterton fails loud, never silent.
+
+## Where Chesterton shows up
+
+| Surface | What it does | Forge module |
+|---|---|---|
+| **Work item panel** | Shows fences guarding this work item and warns when it goes against one. Record a decision in place. Go ahead anyway, with a reason that is logged | `jira:issuePanel` |
+| **Chesterton home** | Decision Weather digest, the fence registry, search, and a three-step fence wizard | `jira:globalPage` |
+| **Comments** | Posts on new work that contradicts a fence, and on linked work items when a fence wakes up | `trigger` |
+| **Nightly re-check** | Re-evaluates every assumption. A status change is announced and recorded | `scheduledTrigger` |
+| **Rovo agent** | "Why does this exist?", "Does my plan go against anything?", "Record the decision we just made" | `rovo:agent`, `action` |
+| **Rovo skill** | Lets *any* Rovo agent check fences before it suggests a change | `rovo:skill` |
+| **MCP** | Gives Claude Code, Cursor and other agents `why` and `check-diff` tools | `rovo:mcp` |
+| **Bitbucket** | A merge check blocks or warns on pull requests that touch guarded code | companion app, `bitbucket:mergeCheck` |
+| **Settings** | Comment behaviour, demo data, fences-as-code export, agent setup | `jira:adminPage` |
+
+Everything runs on Atlassian: Forge functions, Forge SQL and Forge KVS. Chesterton sends no data to servers outside Atlassian.
+
+## Install
+
+> You need an Atlassian Cloud site where you can install apps (a free [developer site](https://go.atlassian.com/cloud-dev) works) and Node.js 22.23+ or 24.22+.
+
+**Judges and testers:** use the installation link on the Devpost page. It installs the deployed app onto your site in two clicks. Then jump to [Try it in one minute](#try-it-in-one-minute).
+
+**From source:**
+
+```bash
+git clone https://github.com/successaje/chesterton.git
+cd chesterton
+npm install
+npm --prefix static/app install
+npm --prefix static/app run build
+```
+
+```bash
+npx forge login          # your Atlassian account and API token
+npx forge register       # creates your own app id in manifest.yml
+npx forge deploy -e development
+npx forge install --product jira --site your-site.atlassian.net
+```
+
+Then, in Jira:
+
+1. Open any work item and add the **Chesterton** panel from the apps button in its toolbar. It stays on for that work item.
+2. Open **Apps → Chesterton** for the home page and Decision Weather.
+3. Admins: **Settings → Apps → Chesterton settings** for comment behaviour and demo data.
+
+Optional extras:
+
+| Extra | Steps | Docs |
+|---|---|---|
+| **Coding agents (MCP)** | An admin turns on external access for Chesterton in Rovo MCP settings, then you point your agent at the Atlassian MCP server | [docs/mcp.md](docs/mcp.md) |
+| **Bitbucket merge check** | Deploy `apps/bitbucket`, enable custom merge checks for the workspace, commit `.chesterton/fences.json` | [docs/bitbucket.md](docs/bitbucket.md) |
+| **Teamwork Graph checks** | Register the persisted queries and set one variable | [docs/teamwork-graph.md](docs/teamwork-graph.md) |
+
+Full details: [docs/install.md](docs/install.md).
+
+## Try it in one minute
+
+1. Go to **Chesterton settings → Try Chesterton in one minute**, enter a test project key (for example `SHOP`) and click **Create demo**. Chesterton creates four sample work items and five fences that point at them.
+2. Create a work item called **"Move user sessions to MongoDB"**. Within seconds Chesterton comments: *this may go against "Postgres is the only store for order data", which considered and rejected MongoDB.*
+3. Add the label `mobile-client` to one more work item. **"REST for the mobile API"** goes *under review*, because its condition "fewer than 3 mobile clients" just broke.
+4. Move the "Finance reconciliation depends on the 2am CSV export" work item to **Done**. **"Keep the 2am CSV export"** becomes *safe to remove*, and its guard stops blocking changes.
+5. In Rovo chat, ask the **Chesterton** agent: *"Why does the payment retry loop exist?"* or *"What needs a fresh decision today?"*
+
+## Use cases
+
+- **After an incident.** Turn the postmortem's fix into a fence with a reason linked to the incident. Nobody removes the fix without seeing why it exists, and the fence becomes safe to remove when the root cause is fixed for good.
+- **Architecture decisions.** Record the call and its rejected options. When someone proposes a rejected option again, they get the earlier reasoning instead of a repeat of the meeting. When the conditions change, the decision reopens on its own.
+- **Cost clean-ups.** Fence each "we keep this because…" resource with a reason. Fences that become *safe to remove* make a ready-made list of things you can delete.
+- **Process rules.** "Two approvers for refunds over $500" carries the condition that justified it. When fraud drops, the rule comes up for review instead of living forever.
+- **Onboarding.** New engineers ask the Rovo agent "why is this like this?" and get the decision, the incident and the owner instead of folklore.
+- **AI coding agents.** Agents check a diff before they make it, and learn that a "redundant" loop is the fix for a known incident.
+
+## Development
+
+```text
+src/
+  core/        Pure domain logic, no Forge imports: checks, status rules, diff parsing,
+               guards, contradiction matching, reason trails, assumption compiler,
+               Decision Weather, hash-chained audit log, validation, fences-as-code
+  app/         FenceService: the use cases, written against a repository interface
+  storage/     In-memory repository (tests) and Forge SQL repository (production)
+  adapters/    Jira REST and Teamwork Graph
+  graph/       Persisted Teamwork Graph query catalogue
+  forge/       Resolvers, triggers, Rovo actions, demo data, comment templates
+static/app/    Custom UI: React 19, Vite, Atlassian design tokens, Motion
+apps/bitbucket Companion Forge app: the merge check
+rovo/          Agent prompt and the reusable Rovo skill (SKILL.md)
+scripts/       Teamwork Graph query registration
+test/          Vitest suites for core, service, merge check
+docs/          Architecture, assumptions, MCP, Bitbucket, Teamwork Graph, security, demo
+```
+
+```bash
+npm test                         # 146 core and service tests
+npm run typecheck && npm run lint
+npm --prefix static/app run dev  # the full UI on a realistic sample workspace, no Jira needed
+npm --prefix static/app test
+```
+
+The UI preview runs the real engine (compiler, matcher, status rules, weather) against a sample workspace, so you can design and test every screen without deploying. Add `?module=chesterton-issue-panel` to see the work item panel, `?module=chesterton-settings` for settings, and `?still` to turn off animation.
+
+Design notes and trade-offs are in [docs/architecture.md](docs/architecture.md). Highlights:
+
+- **The core is pure.** Everything that decides anything is plain TypeScript with no Forge imports, so it is fully unit tested and has 97% line coverage.
+- **Fail loud.** A check that can't run reports *unknown*. It never quietly passes or fails.
+- **Tamper-evident history.** Every fence event is hashed with the one before it. The UI shows whether the chain is intact.
+- **The merge check reads fences from the target branch**, so a pull request can't delete a fence to get past it.
+- **Two apps, by necessity.** Forge apps can't combine Jira (site) and Bitbucket (workspace) scopes, so the merge check is a small companion app that reads fences-as-code.
+
+## How Chesterton compares
+
+| | Explains "why" | Blocks changes | Reopens decisions itself | Runs on Atlassian |
+|---|---|---|---|---|
+| ADRs and wiki pages | Yes, if someone finds them | No | No | Partly |
+| Atlassian Code Context | Yes, from indexed code | No | No | Yes |
+| Unblocked, WhyLine, GitsWhy | Yes, from code and chat | No | No | No |
+| **Chesterton** | **Yes, with incidents and owners** | **Jira, Bitbucket, agents** | **Yes: tripwires and "safe to remove"** | **Yes** |
+
+## Security and privacy
+
+- Runs entirely on Forge. Data lives in Forge SQL and KVS inside your Atlassian site's environment, and there are no external calls.
+- Teamwork Graph checks run as the viewing user, so nobody sees graph data they can't already see.
+- Overrides need a written reason, which is recorded in the fence's history.
+- See [docs/security.md](docs/security.md) for scopes and the threat model.
+
+## Built for Codegeist 2026
+
+Chesterton is an entry in [Codegeist 2026](https://codegeist2026.devpost.com/), built on Atlassian Forge with Rovo and the Teamwork Graph. The code was written with help from Claude (Anthropic) as a coding assistant. The design, decisions and review are the team's own.
+
+## License
+
+[MIT](LICENSE)
