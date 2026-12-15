@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { verifyChain } from '../core/audit';
+import type { RepoFencesFile } from '../core/repofile';
 import type { FactProvider } from '../core/checks';
 import { parseUnifiedDiff } from '../core/diff';
 import { checkGuards, type GuardReport } from '../core/guards';
@@ -322,8 +323,4 @@ export class FenceService {
   }
 }
 
-export interface RepoFencesFile {
-  version: 1;
-  exportedAt: string;
-  fences: Array<Pick<Fence, 'key' | 'title' | 'statement' | 'rationale' | 'status' | 'guards'> & { scope: { repositories?: string[] } }>;
-}
+export type { RepoFencesFile } from '../core/repofile';
