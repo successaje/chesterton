@@ -230,7 +230,7 @@ function TourSteps({
             {error}
           </span>
         )}
-        {!next && <span className="subtle">The weather below has changed, and Chesterton commented on the work items involved. Now put up your own fence, or ask the Chesterton agent in Rovo why a fence exists.</span>}
+        {!next && <span className="subtle">The weather below has changed, and Chesterton commented on the work items involved. Now put up your own fence, or ask a coding agent to remove the retry loop over MCP and watch it stop (see Chesterton settings → Coding agents).</span>}
       </div>
       {onReset && <StartOver open={confirming} tour={tour} onClose={() => setConfirming(false)} onDone={onReset} />}
     </motion.section>
