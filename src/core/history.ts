@@ -104,10 +104,12 @@ export interface TrailInput {
   commits: CommitInfo[];
   issues: IssueInfo[];
   fences: Fence[];
+  /** For a file: what each fence (by id) guards in it, e.g. "removing `withRetry`". */
+  guarded?: Map<string, string[]>;
 }
 
 /** Builds the reason trail for a file, a line range or a work item. */
-export function buildReasonTrail({ subject, commits, issues, fences }: TrailInput): ReasonTrail {
+export function buildReasonTrail({ subject, commits, issues, fences, guarded }: TrailInput): ReasonTrail {
   const issueByKey = new Map(issues.map((i) => [i.key, i]));
   const commitsByKey = new Map<string, string[]>();
   for (const c of commits) {
@@ -130,17 +132,20 @@ export function buildReasonTrail({ subject, commits, issues, fences }: TrailInpu
     ];
     related.forEach((k) => fenceIssueKeys.add(k));
     const fenceCommits = related.flatMap((k) => commitsByKey.get(k) ?? []);
+    const guards = guarded?.get(fence.id);
+    const guardNote = guards?.length ? `Guards ${guards.join(' and ')} in ${subject}. ` : '';
     entries.push({
       kind: 'fence',
       key: fence.key,
       title: fence.title,
       why:
-        fence.status === 'safe_to_remove'
+        guardNote +
+        (fence.status === 'safe_to_remove'
           ? `Fence is safe to remove: ${fence.rationale}`
           : fence.status === 'under_review'
             ? `Fence under review: ${fence.rationale}`
-            : fence.rationale,
-      weight: fence.status === 'safe_to_remove' ? 40 : 100,
+            : fence.rationale),
+      weight: (fence.status === 'safe_to_remove' ? 40 : 100) + (guards?.length ? 10 : 0),
       commits: [...new Set(fenceCommits)],
     });
   }

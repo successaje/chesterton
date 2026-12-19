@@ -169,6 +169,27 @@ describe('FenceService', () => {
     expect(trail.entries[0]).toMatchObject({ kind: 'fence', key: 'FENCE-1' });
   });
 
+  it('explains a file from the fences that guard it, even with no keys in its commits', async () => {
+    const { service } = setup();
+    await service.create(retryInput, 'u');
+    await service.create({ ...retryInput, title: 'Elsewhere', guards: [{ type: 'path', glob: 'ops/**', mode: 'warn' }] }, 'u');
+    const trail = await service.explain('src/checkout/payment.ts', [{ hash: 'abc1234', message: 'Checkout with payment retry', date: '2026-12-19' }], async () => {
+      throw new Error('should not be called');
+    });
+    expect(trail.entries.map((e) => e.key)).toEqual(['FENCE-1']);
+    expect(trail.entries[0]!.why).toContain('Guards removing `withRetry` in src/checkout/payment.ts');
+    expect(trail.risk).toBe('high');
+    expect(trail.headline).toContain('Guarded by FENCE-1');
+  });
+
+  it('does not treat a work item key or a phrase as a file', async () => {
+    const { service } = setup();
+    await service.create({ ...retryInput, guards: [{ type: 'path', glob: '**', mode: 'warn' }] }, 'u');
+    for (const subject of ['SHOP-12', 'the retry loop']) {
+      expect((await service.explain(subject, [], async () => [])).entries).toEqual([]);
+    }
+  });
+
   it('skips the issue lookup when commits mention no keys', async () => {
     const { service } = setup();
     const trail = await service.explain('x', [{ hash: 'h', message: 'tidy', date: 'd' }], async () => {

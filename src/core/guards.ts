@@ -30,6 +30,28 @@ function globMatcher(glob: string): (path: string) => boolean {
   return m;
 }
 
+/**
+ * What each fence guards in a given file, in plain words: "removing `withRetry`",
+ * "any change". Used to answer "why does this file look like this?" even when
+ * its commits mention no work item. Dependency guards are about manifests, not
+ * a particular file, so they are left out.
+ */
+export function guardsForPath(fences: Fence[], path: string, repository?: string): Map<string, string[]> {
+  const file = path.replace(/^\.?\//, '');
+  const out = new Map<string, string[]>();
+  for (const fence of fences) {
+    if (!inScope(fence, repository)) continue;
+    const notes: string[] = [];
+    for (const g of fence.guards) {
+      if (g.type === 'path' && globMatcher(g.glob)(file)) notes.push('any change');
+      else if (g.type === 'removal' && (!g.glob || globMatcher(g.glob)(file))) notes.push(`removing \`${g.pattern}\``);
+      else if (g.type === 'addition' && (!g.glob || globMatcher(g.glob)(file))) notes.push(`adding \`${g.pattern}\``);
+    }
+    if (notes.length) out.set(fence.id, notes);
+  }
+  return out;
+}
+
 /** Compiles a user-supplied pattern. Invalid regular expressions match literally. */
 export function compilePattern(pattern: string): RegExp {
   try {

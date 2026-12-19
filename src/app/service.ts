@@ -3,7 +3,7 @@ import { verifyChain } from '../core/audit';
 import type { RepoFencesFile } from '../core/repofile';
 import type { FactProvider } from '../core/checks';
 import { parseUnifiedDiff } from '../core/diff';
-import { checkGuards, type GuardReport } from '../core/guards';
+import { checkGuards, guardsForPath, type GuardReport } from '../core/guards';
 import { buildReasonTrail, extractIssueKeys, type CommitInfo, type IssueInfo, type ReasonTrail } from '../core/history';
 import { findContradictions, type FenceMatch, type WorkText } from '../core/matcher';
 import { evaluateFence, type EvaluateOptions, type FenceEvaluation } from '../core/status';
@@ -255,15 +255,20 @@ export class FenceService {
    * pass `git log` output for a file; Chesterton resolves the Jira keys it
    * mentions and joins them with fences.
    */
-  async explain(subject: string, commits: CommitInfo[], lookup: IssueLookup): Promise<ReasonTrail> {
+  async explain(subject: string, commits: CommitInfo[], lookup: IssueLookup, repository?: string): Promise<ReasonTrail> {
     const keys = [...new Set(commits.flatMap((c) => extractIssueKeys(c.message)))].slice(0, 100);
     const issues = keys.length ? await lookup(keys) : [];
-    const fences = (await this.repo.list({ statuses: LIVE })).filter((f) =>
-      [...f.linkedIssues, ...(f.origin.kind === 'incident' || f.origin.kind === 'decision' ? [f.origin.issueKey ?? ''] : [])].some(
-        (k) => keys.includes(k),
-      ),
+    const live = await this.repo.list({ statuses: LIVE });
+    // A file path: fences whose guards cover it explain it, whatever its commits say.
+    const guarded = looksLikePath(subject) ? guardsForPath(live, subject, repository) : new Map<string, string[]>();
+    const fences = live.filter(
+      (f) =>
+        guarded.has(f.id) ||
+        [...f.linkedIssues, ...(f.origin.kind === 'incident' || f.origin.kind === 'decision' ? [f.origin.issueKey ?? ''] : [])].some((k) =>
+          keys.includes(k),
+        ),
     );
-    return buildReasonTrail({ subject, commits, issues, fences });
+    return buildReasonTrail({ subject, commits, issues, fences, guarded });
   }
 
   async weather(): Promise<Forecast> {
@@ -338,3 +343,8 @@ export class FenceService {
 
 export type { RepoFencesFile } from '../core/repofile';
 
+/** "src/checkout/payment.ts" yes; "SHOP-12" or "the retry loop" no. */
+export function looksLikePath(subject: string): boolean {
+  const s = subject.trim();
+  return !/\s/.test(s) && (s.includes('/') || /\.[a-z0-9]{1,6}$/i.test(s)) && !/^[A-Z][A-Z0-9_]*-\d+$/.test(s);
+}
