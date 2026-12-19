@@ -59,6 +59,24 @@ export async function isUserActive(accountId: string, options?: JiraOptions): Pr
   return data.active ?? false;
 }
 
+/**
+ * Display names for account IDs (at most 50 at a time). People the caller
+ * can't see are simply missing from the result.
+ */
+export async function displayNames(accountIds: string[], options?: JiraOptions): Promise<Map<string, string>> {
+  const ids = [...new Set(accountIds.filter(Boolean))].slice(0, 50);
+  const out = new Map<string, string>();
+  if (ids.length === 0) return out;
+  const query = new URLSearchParams([...ids.map((id): [string, string] => ['accountId', id]), ['maxResults', '50']]);
+  const res = await requester(options).requestJira(route`/rest/api/3/user/bulk?${query}`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) return out;
+  const data = (await res.json()) as { values?: Array<{ accountId?: string; displayName?: string }> };
+  for (const u of data.values ?? []) if (u.accountId && u.displayName) out.set(u.accountId, u.displayName);
+  return out;
+}
+
 interface SearchIssue {
   key: string;
   fields: {

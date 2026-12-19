@@ -3,7 +3,7 @@ import { describeCheck } from '../core/checks';
 import { compileAssumption } from '../core/compile';
 import { parseGitLog } from '../core/gitlog';
 import type { Fence, FenceStatus } from '../core/types';
-import { jiraFacts, listProjectKeys, lookupIssues } from '../adapters/jira';
+import { displayNames, jiraFacts, listProjectKeys, lookupIssues } from '../adapters/jira';
 import { ensureMigrated } from '../storage/sql';
 import { needsConsent } from './consent';
 import { getService } from './context';
@@ -48,9 +48,10 @@ function str(payload: Payload, key: string): string {
   return typeof v === 'string' ? v.trim() : '';
 }
 
-function fenceSummary(f: Fence): string {
+function fenceSummary(f: Fence, owners?: Map<string, string>): string {
+  const owner = owners?.get(f.ownerAccountId);
   const lines = [
-    `${f.key} "${f.title}" (${STATUS_LABEL[f.status]})`,
+    `${f.key} "${f.title}" (${STATUS_LABEL[f.status]})${owner ? `, owned by ${owner}` : ''}`,
     `Decided: ${f.statement}`,
     `Why: ${f.rationale}`,
   ];
@@ -98,14 +99,31 @@ export async function why(payload: Payload) {
       // Say nothing about work the caller cannot open, not even its fences.
       if (!issue) return { summary: `I can't find ${subject.toUpperCase()}, or you don't have access to it.` };
       const { attached } = await service.forIssue(subject, { title: '' });
+      const owners = await displayNames(attached.map((f) => f.ownerAccountId), AS_USER);
       const lines = attached.length
-        ? [`${subject} is guarded by ${attached.length} fence${attached.length === 1 ? '' : 's'}:`, ...attached.map(fenceSummary)]
+        ? [`${subject} is guarded by ${attached.length} fence${attached.length === 1 ? '' : 's'}:`, ...attached.map((f) => fenceSummary(f, owners))]
         : [`No fences are attached to ${subject}${issue ? ` ("${issue.summary}")` : ''}.`];
       return { summary: lines.join('\n\n'), fences: attached };
     }
 
     const trail = await service.explain(subject || 'this code', commits, (keys) => lookupIssues(keys, AS_USER));
-    const lines = [trail.headline, ...trail.entries.slice(0, 8).map((e) => `- [${e.kind}] ${e.key} "${e.title}": ${e.why}${e.commits.length ? ` (commits ${e.commits.join(', ')})` : ''}`)];
+    // Name each fence's owner, so the agent can say who to ask before changing it.
+    const fenceOwners = new Map<string, string>();
+    for (const e of trail.entries) if (e.kind === 'fence') {
+      const f = await service.get(e.key).catch(() => null);
+      if (f) fenceOwners.set(e.key, f.ownerAccountId);
+    }
+    const names = await displayNames([...fenceOwners.values()], AS_USER);
+    const ownerOf = (key: string) => {
+      const name = names.get(fenceOwners.get(key) ?? '');
+      return name ? ` Owner: ${name}.` : '';
+    };
+    const lines = [
+      trail.headline,
+      ...trail.entries
+        .slice(0, 8)
+        .map((e) => `- [${e.kind}] ${e.key} "${e.title}": ${e.why}${e.kind === 'fence' ? ownerOf(e.key) : ''}${e.commits.length ? ` (commits ${e.commits.join(', ')})` : ''}`),
+    ];
     for (const r of trail.reversals) lines.push(`- Removed before in "${r.revertedSubject}" and put back in ${r.revertCommit.slice(0, 7)} on ${r.date}.`);
     lines.push(`Risk of removing it: ${trail.risk}.`);
     return { summary: lines.join('\n'), trail };

@@ -28,9 +28,12 @@ vi.mock('@forge/api', () => {
       return response(r.status, r.body);
     },
   });
-  // Mirrors Forge: interpolated values are URL-encoded.
+  // Mirrors Forge: interpolated values are URL-encoded; URLSearchParams go in as a query string.
   const route = (strings: TemplateStringsArray, ...values: unknown[]) =>
-    strings.reduce((out, s, i) => out + s + (i < values.length ? encodeURIComponent(String(values[i])) : ''), '');
+    strings.reduce(
+      (out, s, i) => out + s + (i < values.length ? (values[i] instanceof URLSearchParams ? String(values[i]) : encodeURIComponent(String(values[i]))) : ''),
+      '',
+    );
   return { default: { asApp: () => requester('app'), asUser: () => requester('user') }, route };
 });
 
@@ -144,5 +147,22 @@ describe('lookupIssues input hygiene', () => {
     responder = () => ({ status: 200, body: { issues: [] } });
     await jira.lookupIssues(['INC-1', '../admin', 'x"y-1', 'inc-2 ']);
     expect(JSON.parse(calls[0]!.init!.body!).jql).toBe('key in ("INC-1","INC-2")');
+  });
+});
+
+describe('displayNames', () => {
+  it('looks people up in one call, as the caller, and skips the ones it cannot see', async () => {
+    responder = () => ({ status: 200, body: { values: [{ accountId: 'acc-1', displayName: 'Priya' }] } });
+    const names = await jira.displayNames(['acc-1', 'acc-2', 'acc-1', ''], { asUser: true });
+    expect(names.get('acc-1')).toBe('Priya');
+    expect(names.has('acc-2')).toBe(false);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ as: 'user', path: '/rest/api/3/user/bulk?accountId=acc-1&accountId=acc-2&maxResults=50' });
+  });
+
+  it('returns nothing, without failing, when the lookup is refused', async () => {
+    responder = () => ({ status: 403 });
+    expect((await jira.displayNames(['acc-1'])).size).toBe(0);
+    expect(await jira.displayNames([])).toEqual(new Map());
   });
 });
