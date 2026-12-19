@@ -8,7 +8,7 @@ const CONTEXT = { projectKeys: ['SHOP', 'MOB', 'INC', 'OPS'], mentions: [] };
 
 const EXAMPLES = [
   'Fewer than 3 mobile clients in MOB',
-  'INC-231 is still open',
+  'PAY-88 is not fixed yet',
   'Until the vendor contract renews on 2027-03-31',
   'Team Payments owns the checkout service',
   'p95 checkout latency stays under 300ms',

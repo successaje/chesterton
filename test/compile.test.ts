@@ -14,6 +14,11 @@ describe('findDate', () => {
 });
 
 describe('guessRole', () => {
+  it('reads a root-cause ticket that is not fixed yet as open', () => {
+    expect(compileAssumption("PAY-88, the provider's timeout bug, is not fixed yet").check).toEqual({ type: 'issue_status', issueKey: 'PAY-88', expect: 'open' });
+    expect(compileAssumption('PAY-88 is unresolved').check).toEqual({ type: 'issue_status', issueKey: 'PAY-88', expect: 'open' });
+  });
+
   it('treats incident-driven text as a reason', () => {
     expect(guessRole('Exists because of INC-231')).toBe('reason');
     expect(guessRole('Protects against duplicate charges')).toBe('reason');

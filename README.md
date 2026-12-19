@@ -101,7 +101,7 @@ Not everything can be checked by a machine, and Chesterton says so instead of pr
 
 | Tier | Example | How it is checked |
 |---|---|---|
-| 🟢 **Checked automatically** | "Fewer than 3 mobile clients", "INC-231 is still open", "Until 2027-03-31", "Lee still owns refunds", "Team Payments owns checkout-service" | JQL counts, work item status, dates, user status, or a Teamwork Graph query |
+| 🟢 **Checked automatically** | "Fewer than 3 mobile clients", "PAY-88, the provider's timeout bug, is not fixed yet", "Until 2027-03-31", "Lee still owns refunds", "Team Payments owns checkout-service" | JQL counts, work item status, dates, user status, or a Teamwork Graph query |
 | 🟡 **Needs a data source** | "Refund fraud is above 0.5% of volume" | A person confirms on a cadence until a source is connected. Chesterton suggests a measurable stand-in where it can |
 | ⚪ **Confirmed by a person** | "The platform team has capacity" | The person you name is asked every N days, in the Decision Weather digest |
 
@@ -111,7 +111,7 @@ Type the assumption in plain words and the **assumption compiler** turns it into
 
 Each assumption has a role:
 
-- A **reason** is why the fence exists ("INC-231 is still open"). When *every* reason is gone, the fence is **safe to remove**.
+- A **reason** is why the fence exists: the root cause, not the ticket ("PAY-88, the provider's timeout bug, is not fixed yet"). An incident closes in days; the cause it uncovered can last for years. When *every* reason is gone, the fence is **safe to remove**.
 - A **condition** must stay true for the decision to hold ("fewer than 3 mobile clients"). When *any* condition breaks, the decision goes **under review**.
 
 A check that can't run, or a confirmation that is overdue, never changes a status. It shows up in the digest as something to look at. Chesterton fails loud, never silent.

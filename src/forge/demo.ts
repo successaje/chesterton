@@ -62,7 +62,7 @@ export async function seedDemo(projectKey: string, actorAccountId: string): Prom
   const incident = await make(
     'Checkout dropped 4% of orders when the payment provider timed out',
     ['incident', 'chesterton-demo'],
-    'Postmortem: single payment calls failed under load. Fix: retry three times with exponential backoff.',
+    'Postmortem: single payment calls failed under load. Fix: retry three times with exponential backoff. Root cause is on the provider side: keep this open until they confirm the timeout bug is fixed.',
   );
   const mobile1 = await make('iOS app consumes the orders API', ['mobile-client', 'chesterton-demo'], 'First mobile client.');
   const mobile2 = await make('Android app consumes the orders API', ['mobile-client', 'chesterton-demo'], 'Second mobile client.');
@@ -83,7 +83,7 @@ export async function seedDemo(projectKey: string, actorAccountId: string): Prom
         linkedIssues: [incident],
         guards: [{ type: 'removal', pattern: 'withRetry', glob: 'src/checkout/**', mode: 'block' }],
         assumptions: [
-          { text: `${incident} is still open: the provider still times out under load`, tier: 'auto', role: 'reason', check: { type: 'issue_status', issueKey: incident, expect: 'open' } },
+          { text: `The provider's timeout bug (tracked in ${incident}) is not fixed yet`, tier: 'auto', role: 'reason', check: { type: 'issue_status', issueKey: incident, expect: 'open' } },
           { text: 'The payment provider still offers no uptime guarantee', tier: 'source', role: 'reason', cadenceDays: 30 },
         ],
       },

@@ -72,7 +72,7 @@ describe('FenceWizard', () => {
     fireEvent.change(screen.getByLabelText(/What was decided/), { target: { value: 'Stay on REST' } });
     fireEvent.change(screen.getByLabelText(/^Why/), { target: { value: 'Two clients' } });
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    fireEvent.change(await screen.findByLabelText('Assumption'), { target: { value: 'INC-231 is still open' } });
+    fireEvent.change(await screen.findByLabelText('Assumption'), { target: { value: 'PAY-88 is not fixed yet' } });
     await waitFor(() => expect(screen.getByText('Checked automatically')).toBeInTheDocument(), { timeout: 3000 });
     await waitFor(() => expect(screen.getByText(/Right now:/)).toBeInTheDocument(), { timeout: 3000 });
   });

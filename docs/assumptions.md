@@ -15,7 +15,7 @@ An assumption is a sentence that must stay true for a decision to hold. Chestert
 | Check | Example sentence | What runs |
 |---|---|---|
 | `jql_count` | "Fewer than 3 mobile clients" | `POST /rest/api/3/search/approximate-count` with your JQL, compared with `<`, `<=`, `>`, `>=`, `==` or `!=` |
-| `issue_status` | "INC-231 is still open" | The work item's status category: open (not Done) or done |
+| `issue_status` | "PAY-88, the provider's timeout bug, is not fixed yet" | The work item's status category: open (not Done) or done |
 | `issue_exists` | "SHOP-12 exists" | The work item can be read |
 | `user_active` | "Lee still owns the refunds policy" | The Atlassian account is still active |
 | `date` | "Until 2027-03-31" | Today is before or after the date |
@@ -45,6 +45,6 @@ The compiler guesses the role from the wording ("because", "as long as", "until"
 ## Writing good assumptions
 
 - Prefer something you can count: "fewer than 3 mobile clients" beats "not many clients".
-- Link the incident: "INC-231 is still open" turns the fence into one that removes itself when the incident is fixed for good.
+- Point at the root cause, not the incident: "PAY-88, the provider's timeout bug, is not fixed yet" keeps the fence up until the cause is gone. An incident ticket closes as soon as the fire is out, which says nothing about whether the fix is still needed.
 - Give every fence at least one reason. Without one it can never become safe to remove.
 - For judgement calls, name the person who should be asked and pick a cadence that matches how fast things change.
