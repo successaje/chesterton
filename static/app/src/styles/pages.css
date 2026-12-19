@@ -475,7 +475,8 @@ body.panel.overlay-open #root {
   color: var(--discovery-text);
 }
 
-/* While a dialog or sheet is open in the work item panel, Jira's frame must be tall enough to show it. */
-.panel-room {
-  min-height: 720px;
+/* The fence sheet's content, shown full-size in a Jira modal. */
+.panel-modal-fence {
+  min-height: 100vh;
+  background: var(--surface);
 }

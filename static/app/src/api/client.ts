@@ -1,4 +1,4 @@
-import type { Api, ApiError, ApiName, Fence, FenceDraft, Result } from './types';
+import type { Api, ApiError, ApiName, Fence, FenceDraft, FenceMatch, Result } from './types';
 
 /** Thrown for resolver errors, carrying field-level validation messages. */
 export class ApiFailure extends Error {
@@ -26,18 +26,34 @@ export interface Context {
  * to its content, so a dialog drawn inside the panel gets squeezed; a modal
  * gets the whole screen.
  */
-export type PanelModal = { kind: 'wizard'; fence?: Fence; draft?: FenceDraft };
+export type PanelModal =
+  | { kind: 'wizard'; fence?: Fence; draft?: FenceDraft }
+  | { kind: 'fence'; fenceId: string }
+  | { kind: 'override'; match: FenceMatch };
+
+/** What a panel modal tells the panel when it closes. */
+export interface PanelModalResult {
+  /** Something changed: reload the panel. */
+  saved?: boolean;
+  /** An override was recorded for this fence. */
+  overridden?: string;
+}
 
 /** Opens a Jira modal on Forge. Returns false in the local preview, where the caller shows its own dialog. */
-export async function openPanelModal(modal: PanelModal, title: string, onClose: (payload?: { saved?: boolean }) => void): Promise<boolean> {
+export async function openPanelModal(
+  modal: PanelModal,
+  title: string,
+  onClose: (payload?: PanelModalResult) => void,
+  size: 'small' | 'large' = 'large',
+): Promise<boolean> {
   if (!inForge()) return false;
   const { Modal } = await import('@forge/bridge');
-  await new Modal({ size: 'large', title, context: modal, onClose }).open();
+  await new Modal({ size, title, context: modal, onClose }).open();
   return true;
 }
 
 /** Closes the Jira modal this frame is in, telling the panel what happened. */
-export async function closePanelModal(payload?: { saved?: boolean }): Promise<void> {
+export async function closePanelModal(payload?: PanelModalResult): Promise<void> {
   const { view } = await import('@forge/bridge');
   await view.close(payload);
 }

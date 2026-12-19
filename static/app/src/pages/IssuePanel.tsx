@@ -21,14 +21,31 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
   const [overriding, setOverriding] = useState<FenceMatch>();
   const [dismissed, setDismissed] = useState<string[]>([]);
 
-  // In Jira, the wizard opens in a Jira modal: a dialog inside this frame would be squeezed to the panel's height.
+  // In Jira, dialogs and the fence sheet open in a Jira modal: drawn inside this
+  // frame they would be squeezed to the panel's height. The preview draws them here.
+  const toast = useToast();
+  const inModal = (modal: PanelModal, title: string, size?: 'small' | 'large') =>
+    openPanelModal(
+      modal,
+      title,
+      (payload) => {
+      if (payload?.overridden) {
+        const id = payload.overridden;
+        setDismissed((d) => [...d, id]);
+        toast('Noted on the fence. The owner can see why.');
+      }
+        if (payload?.saved) void state.reload();
+      },
+      size,
+    ).catch(() => false);
   const openWizard = async (w: { fence?: Fence; draft?: FenceDraft }) => {
-    const modal: PanelModal = { kind: 'wizard', ...w };
-    const title = w.fence ? `Edit ${w.fence.key}` : 'Put up a fence';
-    const opened = await openPanelModal(modal, title, (payload) => {
-      if (payload?.saved) void state.reload();
-    }).catch(() => false);
-    if (!opened) setWizard(w);
+    if (!(await inModal({ kind: 'wizard', ...w }, w.fence ? `Edit ${w.fence.key}` : 'Put up a fence'))) setWizard(w);
+  };
+  const openFence = async (fenceId: string) => {
+    if (!(await inModal({ kind: 'fence', fenceId }, 'Fence'))) setOpenId(fenceId);
+  };
+  const openOverride = async (match: FenceMatch) => {
+    if (!(await inModal({ kind: 'override', match }, 'Go ahead anyway?', 'small'))) setOverriding(match);
   };
 
   const data = state.data;
@@ -48,9 +65,7 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
   }
 
   return (
-    // Jira sizes this frame to its content, and dialogs float outside the content,
-    // so give the frame room while one is open.
-    <div className={`panel-root stack gap-12${openId || overriding ? ' panel-room' : ''}`}>
+    <div className="panel-root stack gap-12">
       {!data ? (
         <PanelSkeleton />
       ) : (
@@ -63,7 +78,7 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
                   <div className="stack gap-4 grow">
                     <strong>This may go against {m.fence.key}</strong>
                     <span className="body-sm">{m.reason}.</span>
-                    <button className="contradiction-fence" onClick={() => setOpenId(m.fence.id)}>
+                    <button className="contradiction-fence" onClick={() => void openFence(m.fence.id)}>
                       <span className="grow stack gap-4">
                         <span className="h4">{m.fence.title}</span>
                         <span className="body-sm subtle clamp-2">{m.fence.rationale}</span>
@@ -71,10 +86,10 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
                       <ChevronRight size={16} />
                     </button>
                     <div className="row gap-4 wrap">
-                      <Button size="sm" onClick={() => setOpenId(m.fence.id)}>
+                      <Button size="sm" onClick={() => void openFence(m.fence.id)}>
                         Read the decision
                       </Button>
-                      <Button size="sm" variant="subtle" onClick={() => setOverriding(m)}>
+                      <Button size="sm" variant="subtle" onClick={() => void openOverride(m)}>
                         Go ahead anyway
                       </Button>
                     </div>
@@ -90,7 +105,7 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
             <div className="stack gap-8">
               <span className="eyebrow">Guarded by</span>
               {data.attached.map(({ fence }) => (
-                <AttachedFence key={fence.id} fence={fence} onOpen={() => setOpenId(fence.id)} />
+                <AttachedFence key={fence.id} fence={fence} onOpen={() => void openFence(fence.id)} />
               ))}
             </div>
           ) : (
@@ -180,7 +195,7 @@ function AttachedFence({ fence, onOpen }: { fence: Fence; onOpen: () => void }) 
   );
 }
 
-function OverrideDialog({ match, issueKey, onClose, onDone }: { match: FenceMatch; issueKey: string; onClose: () => void; onDone: () => void }) {
+export function OverrideDialog({ match, issueKey, onClose, onDone, inline }: { match: FenceMatch; issueKey: string; onClose: () => void; onDone: () => void; inline?: boolean }) {
   const toast = useToast();
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string>();
@@ -190,7 +205,7 @@ function OverrideDialog({ match, issueKey, onClose, onDone }: { match: FenceMatc
     setBusy(true);
     try {
       await call('recordOverride', { id: match.fence.id, where: issueKey, reason });
-      toast(`Noted on ${match.fence.key}. The owner can see why.`);
+      if (!inline) toast(`Noted on ${match.fence.key}. The owner can see why.`);
       onDone();
     } catch (e) {
       setError(e instanceof ApiFailure ? e.error.message : 'Could not record it');
@@ -201,6 +216,7 @@ function OverrideDialog({ match, issueKey, onClose, onDone }: { match: FenceMatc
   return (
     <Dialog
       open
+      inline={inline}
       onClose={onClose}
       title="Go ahead anyway?"
       subtitle={`Overrides are fine when you know why the fence is there. Your reason is added to ${match.fence.key}'s history.`}
