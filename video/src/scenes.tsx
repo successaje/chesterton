@@ -65,10 +65,10 @@ function Beat({ from, month, title, tone, children }: { from: number; month: str
 
 export function Problem({ dur }: SceneProps) {
   const f = useCurrentFrame();
-  const b = [0.04, 0.2, 0.42, 0.62].map((p) => at(dur, p));
+  const b = [0.04, 0.27, 0.42, 0.62].map((p) => at(dur, p));
   const line = useRamp(b[0]!, at(dur, 0.6), EASE);
   const strike = useRamp(b[2]! + 22, 16);
-  const end = useRamp(at(dur, 0.78), 20);
+  const end = useRamp(at(dur, 0.7), 20);
   const shake = f > b[3]! && f < b[3]! + 12 ? Math.sin(f * 2.4) * 6 : 0;
   return (
     <AbsoluteFill>
@@ -129,7 +129,7 @@ export function Meet({ dur }: SceneProps) {
         <div style={{ display: 'flex', gap: 34, marginTop: 90 }}>
           <Pillar from={at(dur, 0.3)} icon="🧠" title="Remember" body="Decisions with their reasons, the options you rejected, and what has to stay true." />
           <Pillar from={at(dur, 0.42)} icon="🚧" title="Guard" body="Warnings in Jira, merge checks in Bitbucket, and answers for coding agents." />
-          <Pillar from={at(dur, 0.56)} icon="⏰" title="Wake up" body="Re-checked every night. When a reason is gone, the decision reopens itself." />
+          <Pillar from={at(dur, 0.7)} icon="⏰" title="Wake up" body="Re-checked every night. When a reason is gone, the decision reopens itself." />
         </div>
       </AbsoluteFill>
     </AbsoluteFill>

@@ -2,7 +2,7 @@ import { getAudioDurationInSeconds } from '@remotion/media-utils';
 import { linearTiming, TransitionSeries } from '@remotion/transitions';
 import { fade } from '@remotion/transitions/fade';
 import { useEffect, useState, type ComponentType } from 'react';
-import { AbsoluteFill, Audio, Composition, continueRender, delayRender, Sequence, staticFile, type CalculateMetadataFunction } from 'remotion';
+import { AbsoluteFill, Audio, Composition, interpolate, continueRender, delayRender, Sequence, staticFile, type CalculateMetadataFunction } from 'remotion';
 import { FONT } from './kit';
 import { Agents, Bitbucket, Built, Close, ColdOpen, Guard, Incidents, Meet, Problem, PutUp, WakeUp, type SceneProps } from './scenes';
 
@@ -29,7 +29,7 @@ const SCENES: Array<{ id: string; vo: string; seconds: number; C: ComponentType<
 interface Props {
   [key: string]: unknown;
   clips: Array<{ src: string | null; frames: number }>;
-  music: string | null;
+  music: { src: string; frames: number } | null;
 }
 
 async function probe(name: string): Promise<{ src: string; seconds: number } | null> {
@@ -50,11 +50,13 @@ const calculateMetadata: CalculateMetadataFunction<Props> = async () => {
   const clips = await Promise.all(
     SCENES.map(async (s) => {
       const a = await probe(`vo/${s.vo}`);
-      const seconds = a ? LEAD + a.seconds + TAIL : s.seconds;
+      // The close holds a little longer, so the music can land.
+      const seconds = a ? LEAD + a.seconds + TAIL + (s.id === 'close' ? 1.6 : 0) : s.seconds;
       return { src: a?.src ?? null, frames: Math.round(seconds * FPS) + CROSS };
     }),
   );
-  const music = (await probe('music'))?.src ?? null;
+  const m = await probe('music');
+  const music = m ? { src: m.src, frames: Math.floor(m.seconds * FPS) } : null;
   const total = clips.reduce((n, c) => n + c.frames, 0) - CROSS * (clips.length - 1);
   return { durationInFrames: total, props: { clips, music } };
 };
@@ -73,8 +75,42 @@ function useFont() {
   }, [handle]);
 }
 
+const BED = 0.11; // music under the voice
+const OPEN = 0.2; // music on its own, before the first line and after the last
+
+/**
+ * The music bed. It swells at the open and the close, and if the track is shorter
+ * than the video a second copy crossfades in from part-way through, so there is no
+ * audible restart.
+ */
+function Music({ src, frames, total }: { src: string; frames: number; total: number }) {
+  const X = 4 * FPS; // crossfade length
+  const shape = (f: number) => {
+    const g = f;
+    const intro = interpolate(g, [0, 12, LEAD * FPS, LEAD * FPS + 20], [0, OPEN, OPEN, BED], CLAMP);
+    const outro = interpolate(g, [total - 5.5 * FPS, total - 4 * FPS, total - 2 * FPS, total], [BED, OPEN, OPEN, 0], CLAMP);
+    return g < total / 2 ? intro : outro;
+  };
+  if (frames >= total) return <Audio src={src} volume={shape} />;
+  const join = frames - X; // where the second copy starts
+  const skip = Math.min(30 * FPS, Math.max(0, frames - (total - join) - X)); // start the second copy mid-track
+  return (
+    <>
+      <Sequence durationInFrames={frames}>
+        <Audio src={src} volume={(f) => shape(f) * interpolate(f, [join, frames], [1, 0], CLAMP)} />
+      </Sequence>
+      <Sequence from={join}>
+        <Audio src={src} startFrom={skip} volume={(f) => shape(f + join) * interpolate(f, [0, X], [0, 1], CLAMP)} />
+      </Sequence>
+    </>
+  );
+}
+
+const CLAMP = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
+
 function Demo({ clips, music }: Props) {
   useFont();
+  const total = clips.reduce((n, c) => n + c.frames, 0) - CROSS * (clips.length - 1);
   const last = clips.length - 1;
   return (
     <AbsoluteFill style={{ fontFamily: FONT, background: '#12100d' }}>
@@ -94,7 +130,7 @@ function Demo({ clips, music }: Props) {
           return i < last ? [seq, <TransitionSeries.Transition key={`${s.id}-t`} presentation={fade()} timing={linearTiming({ durationInFrames: CROSS })} />] : [seq];
         })}
       </TransitionSeries>
-      {music ? <Audio src={music} volume={0.12} loop /> : null}
+      {music ? <Music {...music} total={total} /> : null}
     </AbsoluteFill>
   );
 }
