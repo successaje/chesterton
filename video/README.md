@@ -6,7 +6,7 @@ The Codegeist demo video, made with [Remotion](https://www.remotion.dev/) (React
 
 1. Generate the eleven clips from [VOICEOVER.md](VOICEOVER.md).
 2. Save them as `public/vo/vo-01.mp3` … `public/vo/vo-11.mp3` (`.wav` or `.m4a` work too).
-3. Optional: put a music bed at `public/music.mp3`. The current render uses "Ambient Piano Ambient Technology" by AudioDollar, from Pixabay (Pixabay Content License): https://pixabay.com/music/ambient-ambient-piano-ambient-technology-554832/. The file is not committed, because that licence doesn't allow sharing the track on its own.
+3. Optional: put a music bed at `public/music.mp3`. The current cut has none: voice only.
 4. Render again. Each scene stretches or shrinks to fit its clip (0.5 s before the voice, 0.9 s after), so nothing needs retiming by hand. A scene with no clip keeps its default length.
 
 ## Render
