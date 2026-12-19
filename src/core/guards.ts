@@ -69,9 +69,9 @@ function describeHit(guard: GuardRule, fence: Fence, file: string, mode: GuardHi
     guard.type === 'dependency'
       ? `Adding \`${guard.name}\` in ${file}`
       : guard.type === 'removal'
-        ? `Removing this line from ${file}`
+        ? `Removing \`${guard.pattern}\` from ${file}`
         : guard.type === 'addition'
-          ? `Adding this line to ${file}`
+          ? `Adding \`${guard.pattern}\` to ${file}`
           : `Changing ${file}`;
   const tail = mode === 'clear' ? ' — it is safe to remove now' : '';
   return `${lead} ${verb} ${fence.key} "${fence.title}"${tail}`;

@@ -26,7 +26,7 @@ describe('checkGuards', () => {
     expect(report.summary).toBe('Blocked by FENCE-1');
     expect(report.hits[0]!.line).toBe('return withRetry(() => provider.charge(order), { attempts: 3, backoffMs: 200 });');
     expect(report.hits[0]!.message).toBe(
-      'Removing this line from src/checkout/payment-client.ts is blocked by FENCE-1 "Keep the checkout retry loop"',
+      'Removing `withRetry` from src/checkout/payment-client.ts is blocked by FENCE-1 "Keep the checkout retry loop"',
     );
   });
 
