@@ -175,7 +175,7 @@ Full details: [docs/install.md](docs/install.md).
 
 Open **Apps → Chesterton** as a Jira admin. On a site with no fences, Chesterton offers a guided tour:
 
-1. Click **Load the sample workspace**. Pick a project. On a brand-new site with no projects, Chesterton links you to Jira to create one first (any software project works). It adds four sample work items (labelled `chesterton-demo`) and five fences that point at them.
+1. Click **Load the sample workspace**. Pick a project. On a brand-new site with no projects, Chesterton links you to Jira to create one first (any software space works; Jira now calls projects spaces). It adds four sample work items (labelled `chesterton-demo`) and five fences that point at them.
 2. The tour then has three **Do it** buttons. Each makes a real change in Jira and says what to expect:
    - **Propose something we already ruled out.** Creates *"Move user sessions to MongoDB"*. Within seconds Chesterton comments that this may go against *"Postgres is the only store for order data"*, which considered and rejected MongoDB.
    - **Make an assumption stop being true.** Adds a third `mobile-client` work item. *"REST for the mobile API"* goes **under review**, because its condition "fewer than 3 mobile clients" just broke.

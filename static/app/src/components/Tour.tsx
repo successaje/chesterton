@@ -107,10 +107,10 @@ function SampleWorkspace({ projects, siteUrl, onLoaded, onRefresh }: { projects:
         {none ? (
           <div className="row gap-8 wrap tour-actions">
             <span className="subtle row gap-4">
-              <FolderPlus size={16} /> The samples need a project. Create any software project in Jira, then come back here.
+              <FolderPlus size={16} /> The samples need a Jira space (a project). Create any software space, then come back here.
             </span>
             <Button variant="timber" icon={<ExternalLink />} onClick={() => void openJiraPage('/jira/projects', siteUrl)}>
-              Create a project in Jira
+              Create a space in Jira
             </Button>
             <Button variant="subtle" icon={<RefreshCw />} loading={looking} onClick={lookAgain}>
               I made one

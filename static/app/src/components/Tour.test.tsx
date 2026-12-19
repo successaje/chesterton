@@ -22,7 +22,7 @@ describe('Tour', () => {
 
   it('sends admins to Jira to make a project when there is none', () => {
     render(<Tour setup={{ isAdmin: true, projects: [], tour: null }} onChanged={vi.fn()} onRefresh={refresh} />);
-    expect(screen.getByRole('button', { name: 'Create a project in Jira' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Create a space in Jira' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Load the sample workspace' })).toBeNull();
   });
 

@@ -17,7 +17,9 @@
     "check": "npm run typecheck && npm run lint && npm test",
     "forge": "forge",
     "graph:register": "tsx scripts/register-graph-queries.ts",
-    "manifest:check": "tsx scripts/validate-manifest.ts"
+    "manifest:check": "tsx scripts/validate-manifest.ts",
+    "deploy": "npm run build --prefix static/app && forge deploy -e ${FORGE_ENV:-development} --non-interactive",
+    "deploy:prod": "FORGE_ENV=production npm run deploy"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",
