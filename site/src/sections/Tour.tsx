@@ -58,7 +58,7 @@ const SHOTS: Shot[] = [
     tab: 'Safe to remove',
     url: 'your-site.atlassian.net/jira/apps/chesterton/fences/FENCE-4',
     title: 'A fence whose reason is gone',
-    body: 'OPS-77 is done, so finance no longer needs the 2am CSV export. Every reason is gone and the guard stops blocking the clean-up.',
+    body: 'OPS-77 is done, so finance no longer needs the 2am CSV export. Every reason is gone, so the guard drops to a warning until the owner takes the fence down.',
     light: 'safe-to-remove-dark.jpg',
     dark: 'safe-to-remove-dark.jpg',
     alt: 'A fence marked safe to remove because its only reason, a linked work item, is done.',

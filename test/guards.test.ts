@@ -55,12 +55,14 @@ describe('checkGuards', () => {
     expect(checkGuards([f], moved).hits).toEqual([]);
   });
 
-  it('never blocks with a fence that is safe to remove, and says so', () => {
+  it('only warns for a fence that is safe to remove, until its owner takes it down', () => {
+    // A work item closed by mistake must not approve deleting an incident fix.
     const report = checkGuards([{ ...retryFence, status: 'safe_to_remove' }], changes);
     expect(report.blocked).toBe(false);
-    expect(report.hits[0]!.mode).toBe('clear');
-    expect(report.summary).toBe('Only touches fences that are safe to remove');
-    expect(report.hits[0]!.message).toContain('it is safe to remove now');
+    expect(report.hits[0]!.mode).toBe('warn');
+    expect(report.hits[0]!.message).toContain('safe to remove once the owner takes the fence down');
+    // Taking it down retires the fence, and then nothing is reported.
+    expect(checkGuards([{ ...retryFence, status: 'retired' }], changes).hits).toEqual([]);
   });
 
   it('ignores retired and superseded fences', () => {

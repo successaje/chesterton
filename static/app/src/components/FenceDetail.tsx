@@ -271,7 +271,7 @@ function StatusBanner({ fence, onRetire }: { fence: Fence; onRetire: () => void 
         <Post mood="happy" size={56} sign="BYE!" />
         <div className="stack gap-4 grow">
           <strong>Safe to remove</strong>
-          <span className="subtle">Every reason this fence was put up is gone. Guards no longer block changes.</span>
+          <span className="subtle">Every reason this fence was put up is gone. Its guards only warn now; take it down to end them.</span>
         </div>
         <Button variant="timber" icon={<CheckCircle2 />} onClick={onRetire}>
           Take it down

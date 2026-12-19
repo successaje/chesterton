@@ -34,7 +34,7 @@ const STAGES: Array<{
     cls: 'lozenge-safe',
     mood: 'happy',
     sign: 'BYE!',
-    body: 'Every reason is gone. Good news, and a ready-made clean-up list. Its guard stops blocking.',
+    body: 'Every reason is gone. Good news, and a ready-made clean-up list. Its guard drops to a warning until the owner takes it down.',
     trigger: 'Every reason is gone',
   },
   {

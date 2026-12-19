@@ -179,7 +179,7 @@ Open **Apps → Chesterton** as a Jira admin. The first time, Jira asks you to *
 2. The tour then has three **Do it** buttons. Each makes a real change in Jira and says what to expect:
    - **Propose something we already ruled out.** Creates *"Move user sessions to MongoDB"*. Within seconds Chesterton comments that this may go against *"Postgres is the only store for order data"*, which considered and rejected MongoDB.
    - **Make an assumption stop being true.** Adds a third `mobile-client` work item. *"REST for the mobile API"* goes **under review**, because its condition "fewer than 3 mobile clients" just broke.
-   - **Let the reason go away.** Moves the finance dependency to Done. *"Keep the 2am CSV export"* becomes **safe to remove**, and its guard stops blocking changes.
+   - **Let the reason go away.** Moves the finance dependency to Done. *"Keep the 2am CSV export"* becomes **safe to remove**, and its guard drops from blocking to a warning until the owner takes the fence down.
 3. Decision Weather on the same page updates as each step lands. Open any work item from the tour to see the Chesterton panel.
 4. In Rovo chat, ask the **Chesterton** agent: *"Why does the payment retry loop exist?"* or *"What needs a fresh decision today?"*
 

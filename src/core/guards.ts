@@ -69,8 +69,10 @@ function inScope(fence: Fence, repository?: string): boolean {
 
 /**
  * Fences that are standing or under review are enforced as written.
- * A fence that is safe to remove never blocks: its hits are reported as
- * `clear`, so the author learns the change is fine *and why*.
+ * A fence that is safe to remove still warns (it never blocks): its reason
+ * looks gone, but a work item closed by mistake must not quietly approve
+ * deleting an incident fix. The guard ends only when the owner takes the
+ * fence down, which retires it.
  */
 function effectiveMode(fence: Fence, mode: GuardMode): GuardHit['mode'] | null {
   switch (fence.status) {
@@ -78,7 +80,7 @@ function effectiveMode(fence: Fence, mode: GuardMode): GuardHit['mode'] | null {
     case 'under_review':
       return mode;
     case 'safe_to_remove':
-      return 'clear';
+      return 'warn';
     case 'superseded':
     case 'retired':
       return null;
@@ -95,7 +97,8 @@ function describeHit(guard: GuardRule, fence: Fence, file: string, mode: GuardHi
         : guard.type === 'addition'
           ? `Adding \`${guard.pattern}\` to ${file}`
           : `Changing ${file}`;
-  const tail = mode === 'clear' ? ' — it is safe to remove now' : '';
+  const tail =
+    fence.status === 'safe_to_remove' ? '. Its reason looks gone, so it is safe to remove once the owner takes the fence down in Chesterton' : '';
   return `${lead} ${verb} ${fence.key} "${fence.title}"${tail}`;
 }
 
