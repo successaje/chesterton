@@ -139,23 +139,57 @@ async function sampleIssueKeys(project: string): Promise<string[]> {
 
 export interface ResetResult {
   deletedIssues: string[];
+  /** Sample work items the admin may not delete: their sample labels are removed so they no longer count. */
+  retiredIssues: string[];
   deletedFences: string[];
 }
 
+/** Labels Chesterton's sample uses. A retired sample work item loses them, so counts and the tour ignore it. */
+const SAMPLE_LABELS = ['chesterton-demo', 'mobile-client', 'incident', 'dependency'];
+export const RETIRED_LABEL = 'chesterton-demo-retired';
+
+async function canDeleteIn(project: string): Promise<boolean> {
+  const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?projectKey=${project}&permissions=DELETE_ISSUES`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) return false;
+  const data = (await res.json()) as { permissions?: { DELETE_ISSUES?: { havePermission?: boolean } } };
+  return data.permissions?.DELETE_ISSUES?.havePermission === true;
+}
+
+async function retireIssue(key: string): Promise<void> {
+  const res = await api.asUser().requestJira(route`/rest/api/3/issue/${key}`, {
+    method: 'PUT',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ update: { labels: [...SAMPLE_LABELS.map((l) => ({ remove: l })), { add: RETIRED_LABEL }] } }),
+  });
+  if (!res.ok && res.status !== 404) throw new Error(`Could not update ${key} (${res.status})`);
+}
+
 /**
- * Start over: deletes the sample work items (only those labelled
- * chesterton-demo) as the signed-in admin, then the sample fences and the
- * tour itself. Other work items and fences are left alone.
+ * Start over: removes the sample work items (only those labelled
+ * chesterton-demo), then the sample fences and the tour itself. Other work
+ * items and fences are left alone. New Jira spaces often don't give admins
+ * "Delete work items"; then the work items are retired instead of deleted.
  */
 export async function resetSample(tour: TourState, deleteFences: (keys: string[]) => Promise<string[]>): Promise<ResetResult> {
   const keys = await sampleIssueKeys(tour.project);
+  const mayDelete = await canDeleteIn(tour.project);
   const deletedIssues: string[] = [];
+  const retiredIssues: string[] = [];
   for (const key of keys) {
-    const res = await api.asUser().requestJira(route`/rest/api/3/issue/${key}`, { method: 'DELETE' });
-    if (res.ok || res.status === 404) deletedIssues.push(key);
-    else throw new Error(`Could not delete ${key} (${res.status}). Deleted so far: ${deletedIssues.join(', ') || 'none'}`);
+    if (mayDelete) {
+      const res = await api.asUser().requestJira(route`/rest/api/3/issue/${key}`, { method: 'DELETE' });
+      if (res.ok || res.status === 404) {
+        deletedIssues.push(key);
+        continue;
+      }
+      if (res.status !== 403) throw new Error(`Could not delete ${key} (${res.status})`);
+    }
+    await retireIssue(key);
+    retiredIssues.push(key);
   }
   const deletedFences = await deleteFences(tour.fences);
   await kvs.delete(TOUR_KEY);
-  return { deletedIssues, deletedFences };
+  return { deletedIssues, retiredIssues, deletedFences };
 }

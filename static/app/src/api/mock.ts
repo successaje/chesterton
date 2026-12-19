@@ -374,7 +374,7 @@ const handlers: Handlers = {
     const deletedFences = tour.fences;
     fences = fences.filter((f) => !deletedFences.includes(f.key));
     tour = null;
-    return { deletedIssues: ['SHOP-1', 'SHOP-2', 'SHOP-3', 'SHOP-4'], deletedFences };
+    return { deletedIssues: ['SHOP-1', 'SHOP-2', 'SHOP-3', 'SHOP-4'], retiredIssues: [], deletedFences };
   },
   async dismissTour() {
     tour = tour ? { ...tour, dismissed: true } : null;

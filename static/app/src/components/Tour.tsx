@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ApiFailure, call, openIssue, openJiraPage } from '../api/client';
 import type { SetupInfo, TourState, TourStep } from '../api/types';
 import { Post } from '../illustrations/Post';
-import { Button, Dialog } from './ui';
+import { Button, Dialog, useToast } from './ui';
 
 /**
  * First run. On an empty site an admin can load the sample workspace in one
@@ -240,11 +240,18 @@ function TourSteps({
 function StartOver({ open, tour, onClose, onDone }: { open: boolean; tour: TourState; onClose: () => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const toast = useToast();
   const submit = async () => {
     setBusy(true);
     setError(undefined);
     try {
-      await call('resetTour');
+      const r = await call('resetTour');
+      toast(
+        r.retiredIssues.length
+          ? `Sample removed. You can't delete work items in ${tour.project}, so ${r.retiredIssues.join(', ')} stay, relabelled chesterton-demo-retired. They no longer count.`
+          : `Sample removed: ${r.deletedFences.length} fences and ${r.deletedIssues.length} work items.`,
+        'info',
+      );
       onClose();
       onDone();
     } catch (e) {
@@ -272,8 +279,8 @@ function StartOver({ open, tour, onClose, onDone }: { open: boolean; tour: TourS
     >
       <div className="stack gap-8">
         <span>
-          This permanently deletes the work items labelled <code>chesterton-demo</code> in {tour.project}, and the sample fences {tour.fences.join(', ')} with their
-          history. Nothing else is touched.
+          This permanently deletes the work items labelled <code>chesterton-demo</code> in {tour.project} (or, if you can't delete work items there, takes their
+          sample labels off), and the sample fences {tour.fences.join(', ')} with their history. Nothing else is touched.
         </span>
         {error && (
           <span className="field-error" role="alert">

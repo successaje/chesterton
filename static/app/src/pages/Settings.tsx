@@ -88,7 +88,9 @@ function DemoCard() {
     setError(undefined);
     try {
       const r = await call('resetTour');
-      setRemoved(`Removed ${r.deletedFences.length} sample fences and ${r.deletedIssues.length} work items.`);
+      setRemoved(
+        `Removed ${r.deletedFences.length} sample fences and ${r.deletedIssues.length} work items.${r.retiredIssues.length ? ` ${r.retiredIssues.join(', ')} could not be deleted, so their sample labels were taken off.` : ''}`,
+      );
       existing.setData({ ...existing.data!, tour: null });
       setResult(undefined);
     } catch (e) {
