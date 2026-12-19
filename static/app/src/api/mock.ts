@@ -165,6 +165,9 @@ log('f-1', 'confirmed', { assumptionId: 'a2', assumption: 'The payment provider 
 const startEmpty = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('empty');
 const sample = fences;
 let tour: TourState | null = null;
+// In ?empty mode the site has no projects at first; the next look finds one,
+// as if the admin had just created it in Jira.
+let setupLooks = 0;
 if (startEmpty) {
   fences = [];
   world.counts['project = MOB AND labels = mobile-client'] = 2;
@@ -334,11 +337,7 @@ const handlers: Handlers = {
     return settings;
   },
   async setup() {
-    return { isAdmin: true, projects: startEmpty && !tour ? [] : [{ key: 'SHOP', name: 'Shop' }, { key: 'MOB', name: 'Mobile' }], tour };
-  },
-  async createDemoProject() {
-    await delay(700);
-    return { key: 'SHOP', name: 'Shop' };
+    return { isAdmin: true, projects: startEmpty && !tour && setupLooks++ === 0 ? [] : [{ key: 'SHOP', name: 'Shop' }, { key: 'MOB', name: 'Mobile' }], tour };
   },
   async tourStep(p) {
     if (!tour) throw new Error('Load the sample workspace first');

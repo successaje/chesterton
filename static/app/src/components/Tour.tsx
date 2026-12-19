@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Check, Eye, FolderPlus, Rocket, Sparkles, Unlock, X } from 'lucide-react';
-import { useState } from 'react';
-import { ApiFailure, call, openIssue } from '../api/client';
+import { ArrowRight, Check, ExternalLink, Eye, FolderPlus, RefreshCw, Rocket, Sparkles, Unlock, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ApiFailure, call, openIssue, openJiraPage } from '../api/client';
 import type { SetupInfo, TourState, TourStep } from '../api/types';
 import { Post } from '../illustrations/Post';
 import { Button } from './ui';
@@ -35,10 +35,18 @@ const STEPS: Array<{ step: TourStep; title: string; does: (t: TourState) => stri
   },
 ];
 
-export function Tour({ setup, siteUrl, onChanged }: { setup: SetupInfo; siteUrl?: string; onChanged: (tour: TourState | null) => void }) {
+interface TourProps {
+  setup: SetupInfo;
+  siteUrl?: string;
+  onChanged: (tour: TourState | null) => void;
+  /** Look again for projects (after the admin creates one in Jira). */
+  onRefresh: () => Promise<void>;
+}
+
+export function Tour({ setup, siteUrl, onChanged, onRefresh }: TourProps) {
   const tour = setup.tour;
   if (tour?.dismissed) return null;
-  if (!tour) return setup.isAdmin ? <SampleWorkspace projects={setup.projects} onLoaded={onChanged} /> : null;
+  if (!tour) return setup.isAdmin ? <SampleWorkspace projects={setup.projects} siteUrl={siteUrl} onLoaded={onChanged} onRefresh={onRefresh} /> : null;
   return <TourSteps tour={tour} siteUrl={siteUrl} onChanged={onChanged} />;
 }
 
@@ -46,27 +54,45 @@ function message(e: unknown, fallback: string) {
   return e instanceof ApiFailure ? e.error.message : fallback;
 }
 
-function SampleWorkspace({ projects, onLoaded }: { projects: SetupInfo['projects']; onLoaded: (t: TourState) => void }) {
+function SampleWorkspace({ projects, siteUrl, onLoaded, onRefresh }: { projects: SetupInfo['projects']; siteUrl?: string; onLoaded: (t: TourState) => void; onRefresh: () => Promise<void> }) {
   const [project, setProject] = useState(projects[0]?.key ?? '');
-  const [busy, setBusy] = useState<'project' | 'seed'>();
+  const [busy, setBusy] = useState(false);
+  const [looking, setLooking] = useState(false);
   const [error, setError] = useState<string>();
+  const none = projects.length === 0;
+
+  useEffect(() => {
+    if (!project && projects[0]) setProject(projects[0].key);
+  }, [projects, project]);
+
+  // Jira opens "create project" in a new tab; look again when the admin is back.
+  useEffect(() => {
+    if (!none) return;
+    const back = () => document.visibilityState === 'visible' && void onRefresh();
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('focus', back);
+    return () => {
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('focus', back);
+    };
+  }, [none, onRefresh]);
+
+  const lookAgain = async () => {
+    setLooking(true);
+    await onRefresh().finally(() => setLooking(false));
+  };
 
   const load = async () => {
     setError(undefined);
+    setBusy(true);
     try {
-      let key = project;
-      if (!key) {
-        setBusy('project');
-        key = (await call('createDemoProject')).key;
-      }
-      setBusy('seed');
-      await call('seedDemo', { projectKey: key });
+      await call('seedDemo', { projectKey: project });
       const next = await call('setup');
       if (next.tour) onLoaded(next.tour);
     } catch (e) {
       setError(message(e, 'Could not load the sample workspace'));
     } finally {
-      setBusy(undefined);
+      setBusy(false);
     }
   };
 
@@ -78,8 +104,20 @@ function SampleWorkspace({ projects, onLoaded }: { projects: SetupInfo['projects
         <p className="subtle" style={{ margin: 0, maxWidth: 560 }}>
           Load five sample decisions with their reasons and assumptions, and four work items they depend on. Then change Jira and watch Chesterton react. Everything is labelled <code>chesterton-demo</code>.
         </p>
-        <div className="row gap-8 wrap tour-actions">
-          {projects.length > 0 ? (
+        {none ? (
+          <div className="row gap-8 wrap tour-actions">
+            <span className="subtle row gap-4">
+              <FolderPlus size={16} /> The samples need a project. Create any software project in Jira, then come back here.
+            </span>
+            <Button variant="timber" icon={<ExternalLink />} onClick={() => void openJiraPage('/jira/projects', siteUrl)}>
+              Create a project in Jira
+            </Button>
+            <Button variant="subtle" icon={<RefreshCw />} loading={looking} onClick={lookAgain}>
+              I made one
+            </Button>
+          </div>
+        ) : (
+          <div className="row gap-8 wrap tour-actions">
             <label className="tour-select">
               <span className="subtlest">Project</span>
               <select className="input" value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project for sample work items">
@@ -88,18 +126,13 @@ function SampleWorkspace({ projects, onLoaded }: { projects: SetupInfo['projects
                     {p.name} ({p.key})
                   </option>
                 ))}
-                <option value="">New demo project</option>
               </select>
             </label>
-          ) : (
-            <span className="subtle row gap-4">
-              <FolderPlus size={16} /> No projects yet: Chesterton will create a small demo project.
-            </span>
-          )}
-          <Button variant="timber" icon={<Rocket />} loading={!!busy} onClick={load}>
-            {busy === 'project' ? 'Creating project…' : busy === 'seed' ? 'Loading decisions…' : 'Load the sample workspace'}
-          </Button>
-        </div>
+            <Button variant="timber" icon={<Rocket />} loading={busy} disabled={!project} onClick={load}>
+              {busy ? 'Loading decisions…' : 'Load the sample workspace'}
+            </Button>
+          </div>
+        )}
         {error && (
           <span className="field-error" role="alert">
             {error}

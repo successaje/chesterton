@@ -1,6 +1,6 @@
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { CalendarClock, CloudFog, Moon, Plus, Search, Sun, TriangleAlert, Unlock } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { call, type Context } from '../api/client';
 import type { Fence, FenceStatus, Forecast, SetupInfo, TourState } from '../api/types';
 import { FenceDetail } from '../components/FenceDetail';
@@ -19,10 +19,11 @@ type Filter = 'live' | FenceStatus | 'all';
 export function Home({ ctx }: { ctx: Context }) {
   const state = useAsync(() => call('overview'));
   const [setup, setSetup] = useState<SetupInfo>();
+  // The tour is optional: if this fails, Chesterton works as usual.
+  const loadSetup = useCallback(() => call('setup').then(setSetup, () => undefined), []);
   useEffect(() => {
-    // The tour is optional: if this fails, Chesterton works as usual.
-    call('setup').then(setSetup, () => undefined);
-  }, []);
+    void loadSetup();
+  }, [loadSetup]);
   const [filter, setFilter] = useState<Filter>('live');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string>();
@@ -76,7 +77,7 @@ export function Home({ ctx }: { ctx: Context }) {
       </header>
 
       <main className="home-main">
-        {setup && state.data && (setup.tour || fences.length === 0) && <Tour setup={setup} siteUrl={ctx.siteUrl} onChanged={onTour} />}
+        {setup && state.data && (setup.tour || fences.length === 0) && <Tour setup={setup} siteUrl={ctx.siteUrl} onChanged={onTour} onRefresh={loadSetup} />}
 
         <WeatherHero weather={weather} fences={fences} onOpen={setOpenId} onConfirmed={(f) => (replace(f), refreshWeather())} />
 

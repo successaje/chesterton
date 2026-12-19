@@ -11,7 +11,7 @@ import { ensureMigrated } from '../storage/sql';
 import { needsConsent } from './consent';
 import { getService, getSettings, saveSettings, type Settings } from './context';
 import { seedDemo } from './demo';
-import { createDemoProject, getTour, isJiraAdmin, listProjects, runTourStep, saveTour, type TourStep } from './tour';
+import { getTour, isJiraAdmin, listProjects, runTourStep, saveTour, type TourStep } from './tour';
 
 /**
  * Backend for the Custom UI. Every resolver returns a tagged result so the
@@ -211,14 +211,6 @@ resolver.define(
   wrap(async () => {
     const [isAdmin, tour] = await Promise.all([isJiraAdmin(), getTour()]);
     return { isAdmin, projects: isAdmin && !tour ? await listProjects() : [], tour };
-  }),
-);
-
-resolver.define(
-  'createDemoProject',
-  wrap(async (_: Record<string, never>, context) => {
-    if (!(await isJiraAdmin())) throw new Error(ADMIN_ONLY);
-    return createDemoProject(actor(context));
   }),
 );
 

@@ -72,6 +72,16 @@ export async function getContext(): Promise<Context> {
   };
 }
 
+/** Opens a Jira page in a new tab (Forge router, or window.open in preview mode). */
+export async function openJiraPage(path: string, siteUrl?: string): Promise<void> {
+  if (inForge()) {
+    const { router } = await import('@forge/bridge');
+    await router.open(path);
+  } else {
+    window.open(`${siteUrl ?? ''}${path}`, '_blank', 'noopener');
+  }
+}
+
 /** Opens a work item in Jira (or a new tab in preview mode). */
 export async function openIssue(key: string, siteUrl?: string): Promise<void> {
   if (inForge()) {

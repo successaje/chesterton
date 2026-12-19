@@ -5,7 +5,7 @@ import type { DemoResult } from './demo';
 /**
  * The guided tour: what a judge or first-time admin sees on an empty site.
  *
- * 1. If the site has no project, Chesterton can create a small demo project.
+ * 1. The admin picks a project (on a site with none, Jira's own create page).
  * 2. Sample decisions are loaded into it (see demo.ts).
  * 3. Three one-click steps make Chesterton react for real: a contradiction,
  *    a fence waking up, and a fence becoming safe to remove.
@@ -59,30 +59,6 @@ export async function listProjects(): Promise<ProjectSummary[]> {
   if (!res.ok) return [];
   const data = (await res.json()) as { values?: Array<{ key: string; name: string }> };
   return (data.values ?? []).map(({ key, name }) => ({ key, name }));
-}
-
-const DEMO_KEYS = ['SHOP', 'CHDEMO', 'FENCE', 'CHST'];
-
-/** Creates a small software project for the demo, led by the signed-in person. */
-export async function createDemoProject(leadAccountId: string): Promise<ProjectSummary> {
-  const existing = new Set((await listProjects()).map((p) => p.key));
-  const key = DEMO_KEYS.find((k) => !existing.has(k));
-  if (!key) throw new Error('Pick one of your projects for the demo');
-  const res = await api.asUser().requestJira(route`/rest/api/3/project`, {
-    method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      key,
-      name: key === 'SHOP' ? 'Shop' : 'Chesterton demo',
-      projectTypeKey: 'software',
-      projectTemplateKey: 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic',
-      leadAccountId,
-      assigneeType: 'UNASSIGNED',
-      description: 'Sample project for trying Chesterton. Safe to delete.',
-    }),
-  });
-  if (!res.ok) throw new Error(`Could not create a demo project (${res.status}): ${(await res.text()).slice(0, 200)}`);
-  return { key, name: key === 'SHOP' ? 'Shop' : 'Chesterton demo' };
 }
 
 async function createIssue(project: string, summary: string, labels: string[], description: string): Promise<string> {

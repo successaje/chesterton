@@ -96,7 +96,6 @@ export interface Api {
   saveSettings: [Partial<Settings>, Settings];
   seedDemo: [{ projectKey: string }, DemoResult];
   setup: [Record<string, never>, SetupInfo];
-  createDemoProject: [Record<string, never>, ProjectSummary];
   tourStep: [{ step: TourStep }, TourState];
   dismissTour: [Record<string, never>, TourState | null];
 }
