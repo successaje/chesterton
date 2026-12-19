@@ -44,6 +44,10 @@ The Bitbucket companion requests only `read:pullrequest:bitbucket` and `read:rep
 | A slow nightly run overwriting a retirement | The same compare-and-set: an evaluation that started before an edit is discarded |
 | Bad regex in a guard | Invalid patterns are matched as literal text instead of throwing |
 
+## Privacy and terms
+
+See the [privacy policy](privacy.md) and [terms of use](terms.md).
+
 ## Reporting a vulnerability
 
 Please open a private security advisory on the GitHub repository rather than a public issue.
