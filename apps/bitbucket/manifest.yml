@@ -2,7 +2,7 @@
 # A separate app because one Forge app cannot hold both Jira (site) and
 # Bitbucket (workspace) scopes. Run `forge register` in this folder once.
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000001
+  id: ari:cloud:ecosystem::app/296ade15-7f8c-4275-b8cc-7fc64aa9f806
   runtime:
     name: nodejs24.x
 
@@ -11,7 +11,8 @@ modules:
     - key: chesterton-merge-check
       function: merge-check
       name: Chesterton fences
-      description: Blocks or warns when a pull request removes or changes something a team decision guards.
+      description: Blocks or warns when a pull request removes or changes something a
+        team decision guards.
       triggers:
         - on-code-pushed
         - on-merge
