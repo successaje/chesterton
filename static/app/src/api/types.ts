@@ -46,6 +46,28 @@ export interface DemoResult {
   tryThis: string[];
 }
 
+export type TourStep = 'contradiction' | 'wakeUp' | 'clear';
+
+export interface TourState {
+  project: string;
+  issues: Record<string, string>;
+  fences: string[];
+  createdAt: string;
+  steps: Partial<Record<TourStep, string>>;
+  dismissed?: boolean;
+}
+
+export interface ProjectSummary {
+  key: string;
+  name: string;
+}
+
+export interface SetupInfo {
+  isAdmin: boolean;
+  projects: ProjectSummary[];
+  tour: TourState | null;
+}
+
 export interface GraphQueryInfo {
   name: string;
   description: string;
@@ -73,6 +95,10 @@ export interface Api {
   getSettings: [Record<string, never>, Settings];
   saveSettings: [Partial<Settings>, Settings];
   seedDemo: [{ projectKey: string }, DemoResult];
+  setup: [Record<string, never>, SetupInfo];
+  createDemoProject: [Record<string, never>, ProjectSummary];
+  tourStep: [{ step: TourStep }, TourState];
+  dismissTour: [Record<string, never>, TourState | null];
 }
 
 export type ApiName = keyof Api;

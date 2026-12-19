@@ -10,7 +10,7 @@ import { evaluateFence } from '../../../../src/core/status';
 import { forecast } from '../../../../src/core/weather';
 import type { Fence, FenceEvent } from '../../../../src/core/types';
 import type { FenceInput } from '../../../../src/core/validate';
-import type { Api, ApiName, Result, Settings } from './types';
+import type { Api, ApiName, Result, Settings, TourState } from './types';
 
 const NOW = new Date();
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
@@ -157,6 +157,19 @@ for (const f of fences) log(f.id, 'created', { key: f.key, title: f.title }, f.c
 log('f-1', 'contradiction_flagged', { where: 'SHOP-131', reason: 'Mentions "remove retry", which FENCE-1 considered and rejected', score: 0.82 }, daysAgo(40), undefined);
 log('f-1', 'override', { where: 'SHOP-131', reason: 'Only for the sandbox provider' }, daysAgo(39), 'acc-sam');
 log('f-1', 'confirmed', { assumptionId: 'a2', assumption: 'The payment provider still offers no uptime guarantee', answer: 'still_true' }, daysAgo(12), 'acc-sam');
+
+/**
+ * `?empty` starts the preview as a freshly installed site: no fences until an
+ * admin loads the sample workspace, then the tour steps change the world.
+ */
+const startEmpty = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('empty');
+const sample = fences;
+let tour: TourState | null = null;
+if (startEmpty) {
+  fences = [];
+  world.counts['project = MOB AND labels = mobile-client'] = 2;
+  world.issues['OPS-77'] = 'indeterminate';
+}
 
 let settings: Settings = { commentOnContradiction: true, commentOnStatusChange: true, contradictionThreshold: 0.6 };
 let ready: Promise<void> | undefined;
@@ -320,8 +333,34 @@ const handlers: Handlers = {
     settings = { ...settings, ...p };
     return settings;
   },
+  async setup() {
+    return { isAdmin: true, projects: startEmpty && !tour ? [] : [{ key: 'SHOP', name: 'Shop' }, { key: 'MOB', name: 'Mobile' }], tour };
+  },
+  async createDemoProject() {
+    await delay(700);
+    return { key: 'SHOP', name: 'Shop' };
+  },
+  async tourStep(p) {
+    if (!tour) throw new Error('Load the sample workspace first');
+    await delay(600);
+    if (p.step === 'wakeUp') world.counts['project = MOB AND labels = mobile-client'] = 3;
+    if (p.step === 'clear') world.issues['OPS-77'] = 'done';
+    await refreshAll();
+    const touched = { contradiction: 'SHOP-143', wakeUp: 'MOB-9', clear: 'OPS-77' }[p.step];
+    tour = { ...tour, steps: { ...tour.steps, [p.step]: touched } };
+    return tour;
+  },
+  async dismissTour() {
+    tour = tour ? { ...tour, dismissed: true } : null;
+    return tour;
+  },
   async seedDemo(p) {
     await delay(900);
+    if (startEmpty) {
+      fences = sample;
+      await refreshAll();
+    }
+    tour = { project: p.projectKey, issues: { incident: 'INC-231', mobile1: 'MOB-1', mobile2: 'MOB-2', dataTeam: 'OPS-77' }, fences: fences.slice(0, 5).map((f) => f.key), createdAt: new Date().toISOString(), steps: {} };
     return {
       issues: { incident: `${p.projectKey}-1`, mobile1: `${p.projectKey}-2`, mobile2: `${p.projectKey}-3`, dataTeam: `${p.projectKey}-4` },
       fences: ['FENCE-8', 'FENCE-9', 'FENCE-10', 'FENCE-11', 'FENCE-12'],

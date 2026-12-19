@@ -2,10 +2,11 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, use
 import { CalendarClock, CloudFog, Moon, Plus, Search, Sun, TriangleAlert, Unlock } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { call, type Context } from '../api/client';
-import type { Fence, FenceStatus, Forecast } from '../api/types';
+import type { Fence, FenceStatus, Forecast, SetupInfo, TourState } from '../api/types';
 import { FenceDetail } from '../components/FenceDetail';
 import { FenceWizard } from '../components/FenceWizard';
 import { FenceCard } from '../components/fence';
+import { Tour } from '../components/Tour';
 import { Button, Sheet, Skeleton, Tabs, useToast } from '../components/ui';
 import { Logo } from '../illustrations/Logo';
 import { Post } from '../illustrations/Post';
@@ -17,6 +18,11 @@ type Filter = 'live' | FenceStatus | 'all';
 
 export function Home({ ctx }: { ctx: Context }) {
   const state = useAsync(() => call('overview'));
+  const [setup, setSetup] = useState<SetupInfo>();
+  useEffect(() => {
+    // The tour is optional: if this fails, Chesterton works as usual.
+    call('setup').then(setSetup, () => undefined);
+  }, []);
   const [filter, setFilter] = useState<Filter>('live');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string>();
@@ -45,6 +51,14 @@ export function Home({ ctx }: { ctx: Context }) {
   const replace = (f: Fence) => state.setData((prev) => (prev ? { ...prev, fences: upsert(prev.fences, f) } : prev!));
   const refreshWeather = () => void call('overview').then(state.setData);
 
+  // Jira tells Chesterton about a change a few seconds after it happens, so
+  // after a tour step look again while the trigger catches up.
+  const onTour = (tour: TourState | null) => {
+    setSetup((prev) => (prev ? { ...prev, tour } : prev));
+    refreshWeather();
+    for (const ms of [2500, 6000, 12000]) setTimeout(refreshWeather, ms);
+  };
+
   return (
     <div className="home">
       <header className="topbar">
@@ -62,6 +76,8 @@ export function Home({ ctx }: { ctx: Context }) {
       </header>
 
       <main className="home-main">
+        {setup && <Tour setup={setup} siteUrl={ctx.siteUrl} onChanged={onTour} />}
+
         <WeatherHero weather={weather} fences={fences} onOpen={setOpenId} onConfirmed={(f) => (replace(f), refreshWeather())} />
 
         <section className="registry">
@@ -91,7 +107,7 @@ export function Home({ ctx }: { ctx: Context }) {
               ))}
             </div>
           ) : visible.length === 0 ? (
-            <EmptyRegistry hasAny={fences.length > 0} query={query} onCreate={() => setWizard({})} />
+            <EmptyRegistry hasAny={fences.length > 0} query={query} onCreate={() => setWizard({})} tourShown={!!setup?.isAdmin && !setup.tour} />
           ) : (
             <motion.div layout className="grid">
               <AnimatePresence mode="popLayout">
@@ -284,7 +300,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone: stri
   );
 }
 
-function EmptyRegistry({ hasAny, query, onCreate }: { hasAny: boolean; query: string; onCreate: () => void }) {
+function EmptyRegistry({ hasAny, query, onCreate, tourShown }: { hasAny: boolean; query: string; onCreate: () => void; tourShown?: boolean }) {
   return (
     <div className="empty card">
       <Post mood={hasAny ? 'thinking' : 'calm'} size={112} sign={hasAny ? undefined : 'HELLO'} />
@@ -292,7 +308,9 @@ function EmptyRegistry({ hasAny, query, onCreate }: { hasAny: boolean; query: st
       <p className="subtle" style={{ maxWidth: 420, margin: 0 }}>
         {hasAny
           ? 'Try another tab or search for a reason, a rejected option or a work item key.'
-          : 'A fence is a decision with a reason. Put one up after your next incident or architecture call, and Chesterton will guard it and tell you when it can come down.'}
+          : tourShown
+            ? 'Load the sample workspace above to see Chesterton at work, or put up a fence of your own.'
+            : 'A fence is a decision with a reason. Put one up after your next incident or architecture call, and Chesterton will guard it and tell you when it can come down.'}
       </p>
       {!hasAny && (
         <Button variant="timber" icon={<Plus />} onClick={onCreate}>

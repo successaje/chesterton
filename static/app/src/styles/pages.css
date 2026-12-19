@@ -420,3 +420,46 @@ body.panel .guard-builder {
 body.panel.overlay-open #root {
   min-height: 720px;
 }
+
+/* ── Guided tour ─────────────────────────────────────────────────────── */
+.tour {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  background: linear-gradient(135deg, var(--brand-soft), var(--surface-raised) 65%);
+}
+.tour-actions { align-items: flex-end; }
+.tour-select { display: flex; flex-direction: column; gap: 4px; }
+.tour-select select { min-width: 220px; }
+.tour-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tour-step {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  opacity: 0.6;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+.tour-step.is-current { opacity: 1; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.tour-step.is-done { opacity: 1; }
+.tour-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--text-subtle);
+}
+.is-current .tour-dot { background: var(--brand); color: var(--text-inverse); }
+.is-done .tour-dot { background: var(--success-bg); color: var(--success-icon); }
+.tour-expect { color: var(--success-text); font-size: 13px; overflow: hidden; }
+@media (max-width: 640px) {
+  .tour { flex-direction: column; }
+}

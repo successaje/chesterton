@@ -1,0 +1,182 @@
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowRight, Check, Eye, FolderPlus, Rocket, Sparkles, Unlock, X } from 'lucide-react';
+import { useState } from 'react';
+import { ApiFailure, call, openIssue } from '../api/client';
+import type { SetupInfo, TourState, TourStep } from '../api/types';
+import { Post } from '../illustrations/Post';
+import { Button } from './ui';
+
+/**
+ * First run. On an empty site an admin can load the sample workspace in one
+ * click; after that, three steps make Chesterton react to real Jira changes.
+ */
+
+const STEPS: Array<{ step: TourStep; title: string; does: (t: TourState) => string; expect: string; icon: typeof Eye }> = [
+  {
+    step: 'contradiction',
+    title: 'Propose something we already ruled out',
+    does: (t) => `Creates “Move user sessions to MongoDB” in ${t.project}.`,
+    expect: 'Chesterton comments on it with the precedent: Postgres is the only store for order data.',
+    icon: Eye,
+  },
+  {
+    step: 'wakeUp',
+    title: 'Make an assumption stop being true',
+    does: (t) => `Adds a third mobile-client work item to ${t.project}.`,
+    expect: '“REST for the mobile API” wakes up and goes under review.',
+    icon: Sparkles,
+  },
+  {
+    step: 'clear',
+    title: 'Let the reason go away',
+    does: (t) => `Moves ${t.issues.dataTeam} to Done: finance no longer needs the file.`,
+    expect: '“Keep the 2am CSV export” becomes safe to remove.',
+    icon: Unlock,
+  },
+];
+
+export function Tour({ setup, siteUrl, onChanged }: { setup: SetupInfo; siteUrl?: string; onChanged: (tour: TourState | null) => void }) {
+  const tour = setup.tour;
+  if (tour?.dismissed) return null;
+  if (!tour) return setup.isAdmin ? <SampleWorkspace projects={setup.projects} onLoaded={onChanged} /> : null;
+  return <TourSteps tour={tour} siteUrl={siteUrl} onChanged={onChanged} />;
+}
+
+function message(e: unknown, fallback: string) {
+  return e instanceof ApiFailure ? e.error.message : fallback;
+}
+
+function SampleWorkspace({ projects, onLoaded }: { projects: SetupInfo['projects']; onLoaded: (t: TourState) => void }) {
+  const [project, setProject] = useState(projects[0]?.key ?? '');
+  const [busy, setBusy] = useState<'project' | 'seed'>();
+  const [error, setError] = useState<string>();
+
+  const load = async () => {
+    setError(undefined);
+    try {
+      let key = project;
+      if (!key) {
+        setBusy('project');
+        key = (await call('createDemoProject')).key;
+      }
+      setBusy('seed');
+      await call('seedDemo', { projectKey: key });
+      const next = await call('setup');
+      if (next.tour) onLoaded(next.tour);
+    } catch (e) {
+      setError(message(e, 'Could not load the sample workspace'));
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
+  return (
+    <motion.section className="tour card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} aria-label="Get started">
+      <Post mood="calm" size={96} sign="HELLO" />
+      <div className="stack gap-8 grow">
+        <h2 className="h2">See a fence wake up in one minute</h2>
+        <p className="subtle" style={{ margin: 0, maxWidth: 560 }}>
+          Load five sample decisions with their reasons and assumptions, and four work items they depend on. Then change Jira and watch Chesterton react. Everything is labelled <code>chesterton-demo</code>.
+        </p>
+        <div className="row gap-8 wrap tour-actions">
+          {projects.length > 0 ? (
+            <label className="tour-select">
+              <span className="subtlest">Project</span>
+              <select className="input" value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project for sample work items">
+                {projects.map((p) => (
+                  <option key={p.key} value={p.key}>
+                    {p.name} ({p.key})
+                  </option>
+                ))}
+                <option value="">New demo project</option>
+              </select>
+            </label>
+          ) : (
+            <span className="subtle row gap-4">
+              <FolderPlus size={16} /> No projects yet: Chesterton will create a small demo project.
+            </span>
+          )}
+          <Button variant="timber" icon={<Rocket />} loading={!!busy} onClick={load}>
+            {busy === 'project' ? 'Creating project…' : busy === 'seed' ? 'Loading decisions…' : 'Load the sample workspace'}
+          </Button>
+        </div>
+        {error && (
+          <span className="field-error" role="alert">
+            {error}
+          </span>
+        )}
+      </div>
+    </motion.section>
+  );
+}
+
+function TourSteps({ tour, siteUrl, onChanged }: { tour: TourState; siteUrl?: string; onChanged: (t: TourState | null) => void }) {
+  const [busy, setBusy] = useState<TourStep>();
+  const [error, setError] = useState<string>();
+  const next = STEPS.find((s) => !tour.steps[s.step]);
+  const done = STEPS.filter((s) => tour.steps[s.step]).length;
+
+  const run = async (step: TourStep) => {
+    setBusy(step);
+    setError(undefined);
+    try {
+      onChanged(await call('tourStep', { step }));
+    } catch (e) {
+      setError(message(e, 'That step did not work'));
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
+  const dismiss = () => void call('dismissTour').then(onChanged);
+
+  return (
+    <motion.section className="tour card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} aria-label="Guided tour">
+      <Post mood={next ? 'thinking' : 'happy'} size={88} sign={next ? `${done}/3` : 'DONE'} />
+      <div className="stack gap-12 grow">
+        <div className="spread">
+          <h2 className="h3">{next ? 'Now change Jira and watch' : 'That is Chesterton'}</h2>
+          <Button variant="subtle" size="sm" iconOnly aria-label="Hide the tour" icon={<X />} onClick={dismiss} />
+        </div>
+        <ol className="tour-steps">
+          {STEPS.map(({ step, title, does, expect, icon: Icon }) => {
+            const touched = tour.steps[step];
+            const current = next?.step === step;
+            return (
+              <li key={step} className={`tour-step ${touched ? 'is-done' : current ? 'is-current' : ''}`}>
+                <span className="tour-dot" aria-hidden>
+                  {touched ? <Check size={14} /> : <Icon size={14} />}
+                </span>
+                <div className="stack gap-4 grow">
+                  <span className="h4">{title}</span>
+                  <span className="subtle">{does(tour)}</span>
+                  <AnimatePresence initial={false}>
+                    {touched && (
+                      <motion.span className="tour-expect" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
+                        {expect}{' '}
+                        <button className="link-quiet" onClick={() => void openIssue(touched, siteUrl)}>
+                          Open {touched}
+                        </button>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </div>
+                {current && (
+                  <Button variant="timber" size="sm" loading={busy === step} disabled={!!busy} icon={<ArrowRight />} onClick={() => run(step)}>
+                    Do it
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {error && (
+          <span className="field-error" role="alert">
+            {error}
+          </span>
+        )}
+        {!next && <span className="subtle">The weather above has changed, and Chesterton commented on the work items involved. Now put up your own fence, or ask the Chesterton agent in Rovo why a fence exists.</span>}
+      </div>
+    </motion.section>
+  );
+}
