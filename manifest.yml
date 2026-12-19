@@ -1,7 +1,7 @@
 # Chesterton for Jira: every fence has a reason.
 # Docs: docs/architecture.md. Run `forge register` once to replace the app id below.
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/cbd577dc-093b-4520-9adf-13c88e3c3428
   runtime:
     name: nodejs24.x
 
@@ -58,14 +58,16 @@ modules:
   rovo:agent:
     - key: chesterton-agent
       name: Chesterton
-      description: Knows why things were put in place, and tells you before you take them down.
+      description: Knows why things were put in place, and tells you before you take
+        them down.
       prompt: resource:agent;prompt.md
       conversationStarters:
         - Why does this work item exist?
         - Does my plan go against any team decisions?
         - What needs a fresh decision today?
         - Record a decision we just made
-      followUpPrompt: Offer to check a plan or diff against fences, or to record the decision with an assumption.
+      followUpPrompt: Offer to check a plan or diff against fences, or to record the
+        decision with an assumption.
       actions:
         - chesterton-why
         - chesterton-check-work
@@ -108,26 +110,30 @@ modules:
       function: action-why
       actionVerb: GET
       description: >-
-        Explains why a Jira work item, file or piece of code exists, using fences (team decisions),
-        incidents and commit history. Call before removing or rewriting something.
+        Explains why a Jira work item, file or piece of code exists, using
+        fences (team decisions), incidents and commit history. Call before
+        removing or rewriting something.
       inputs:
         subject:
           title: Subject
           type: string
           required: false
-          description: A work item key such as SHOP-12, or a file path such as src/checkout/payment.ts.
+          description: A work item key such as SHOP-12, or a file path such as
+            src/checkout/payment.ts.
         gitLog:
           title: Git log
           type: string
           required: false
-          description: Output of `git log --format='%h%x09%as%x09%s' -- <file>` for the file, if asking about code.
+          description: Output of `git log --format='%h%x09%as%x09%s' -- <file>` for the
+            file, if asking about code.
     - key: chesterton-check-work
       name: Check work against decisions
       function: action-check-work
       actionVerb: GET
       description: >-
-        Checks whether planned work (a ticket, plan or proposal) goes against a recorded team decision,
-        including options the team already considered and rejected.
+        Checks whether planned work (a ticket, plan or proposal) goes against a
+        recorded team decision, including options the team already considered
+        and rejected.
       inputs:
         title:
           title: Title
@@ -149,8 +155,9 @@ modules:
       function: action-check-diff
       actionVerb: GET
       description: >-
-        Checks a unified diff against fence guards: removed lines, rejected dependencies and protected paths.
-        Returns whether the change is blocked and why each fence exists.
+        Checks a unified diff against fence guards: removed lines, rejected
+        dependencies and protected paths. Returns whether the change is blocked
+        and why each fence exists.
       inputs:
         diff:
           title: Diff
@@ -177,7 +184,8 @@ modules:
       name: Get a fence
       function: action-get-fence
       actionVerb: GET
-      description: Returns a fence (decision) with its reason, assumptions, live status and guards.
+      description: Returns a fence (decision) with its reason, assumptions, live
+        status and guards.
       inputs:
         key:
           title: Fence key
@@ -188,14 +196,16 @@ modules:
       name: Decision Weather
       function: action-weather
       actionVerb: GET
-      description: Today's digest. Decisions to revisit, fences safe to remove, and confirmations due.
+      description: Today's digest. Decisions to revisit, fences safe to remove, and
+        confirmations due.
     - key: chesterton-record-decision
       name: Record a decision
       function: action-record-decision
       actionVerb: CREATE
       description: >-
-        Records a team decision as a fence, with what was decided, why, rejected alternatives and one
-        assumption that would reopen it. Confirm the details with the person before calling.
+        Records a team decision as a fence, with what was decided, why, rejected
+        alternatives and one assumption that would reopen it. Confirm the
+        details with the person before calling.
       inputs:
         title:
           title: Title
@@ -221,7 +231,8 @@ modules:
           title: Assumption
           type: string
           required: false
-          description: What must stay true for the decision to hold, such as "fewer than 3 mobile clients".
+          description: What must stay true for the decision to hold, such as "fewer than 3
+            mobile clients".
         issueKey:
           title: Work item
           type: string
