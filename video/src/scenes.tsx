@@ -328,7 +328,7 @@ export function Agents({ dur }: SceneProps) {
   const t3 = at(dur, 0.55);
   const win = useSpringAt(4, 18);
   const f = useCurrentFrame();
-  const scroll = interpolate(f, [t3, t3 + 40], [0, -60], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: EASE });
+  const scroll = interpolate(f, [t3, t3 + 40], [0, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: EASE });
   return (
     <AbsoluteFill>
       <Backdrop dark />
@@ -346,6 +346,7 @@ export function Agents({ dur }: SceneProps) {
               <Logo brand="mcp" size={16} color="#fff" /> chesterton · MCP
             </div>
           </div>
+          <div style={{ height: 714, overflow: 'hidden' }}>
           <div style={{ padding: '30px 40px', fontFamily: MONO, fontSize: 23, lineHeight: 1.55, transform: `translateY(${scroll}px)` }}>
             <TLine from={8} color={C.t200}>
               {'> '}
@@ -372,6 +373,7 @@ export function Agents({ dur }: SceneProps) {
             <TLine from={t3 + 22} indent={34} color="rgba(255,255,255,0.75)">
               • If you still want it gone, the fence owner can tell me to go ahead, with a reason for the override.
             </TLine>
+          </div>
           </div>
         </div>
       </AbsoluteFill>
