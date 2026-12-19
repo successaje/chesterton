@@ -10,6 +10,7 @@ import { GRAPH_QUERIES } from '../graph/queries';
 import { ensureMigrated } from '../storage/sql';
 import { getService, getSettings, saveSettings, type Settings } from './context';
 import { seedDemo } from './demo';
+import { createDemoProject, getTour, isJiraAdmin, listProjects, runTourStep, saveTour, type TourStep } from './tour';
 
 /**
  * Backend for the Custom UI. Every resolver returns a tagged result so the
@@ -197,11 +198,56 @@ resolver.define(
   }),
 );
 
+// ── Guided tour (first run) ────────────────────────────────────────────────
+
+const ADMIN_ONLY = 'Only a Jira admin can set up the sample workspace';
+
+resolver.define(
+  'setup',
+  wrap(async () => {
+    const [isAdmin, tour] = await Promise.all([isJiraAdmin(), getTour()]);
+    return { isAdmin, projects: isAdmin && !tour ? await listProjects() : [], tour };
+  }),
+);
+
+resolver.define(
+  'createDemoProject',
+  wrap(async (_: Record<string, never>, context) => {
+    if (!(await isJiraAdmin())) throw new Error(ADMIN_ONLY);
+    return createDemoProject(actor(context));
+  }),
+);
+
 resolver.define(
   'seedDemo',
   wrap(async (p: { projectKey: string }, context) => {
-    if (context.moduleKey !== SETTINGS_MODULE) throw new Error('Demo data can only be created from the Chesterton admin page');
-    return seedDemo(p.projectKey, actor(context));
+    // Creates work items and fences for the whole site, so admins only.
+    if (!(await isJiraAdmin())) throw new Error(ADMIN_ONLY);
+    const result = await seedDemo(p.projectKey, actor(context));
+    await saveTour({ project: p.projectKey.trim().toUpperCase(), issues: result.issues, fences: result.fences, createdAt: new Date().toISOString(), steps: {} });
+    return result;
+  }),
+);
+
+const TOUR_STEPS: TourStep[] = ['contradiction', 'wakeUp', 'clear'];
+
+resolver.define(
+  'tourStep',
+  wrap(async (p: { step: TourStep }) => {
+    if (!TOUR_STEPS.includes(p.step)) throw new Error('Unknown tour step');
+    const tour = await getTour();
+    if (!tour) throw new Error('Load the sample workspace first');
+    if (tour.steps[p.step]) return tour;
+    const issueKey = await runTourStep(tour, p.step);
+    return saveTour({ ...tour, steps: { ...tour.steps, [p.step]: issueKey } });
+  }),
+);
+
+resolver.define(
+  'dismissTour',
+  wrap(async () => {
+    const tour = await getTour();
+    return tour ? saveTour({ ...tour, dismissed: true }) : null;
   }),
 );
 

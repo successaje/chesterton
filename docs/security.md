@@ -15,6 +15,7 @@ Chesterton runs entirely on Atlassian Forge:
 | `read:jira-work` | Read work items for checks, contradictions and reason trails |
 | `write:jira-work` | Post comments, and create demo work items when an admin asks |
 | `read:jira-user` | Check that a person is still active |
+| `manage:jira-project` | Only for the guided tour: a Jira admin can let Chesterton create a small demo project on a site that has none. It runs as that admin |
 | `storage:app` | Settings in KVS |
 | `read:graph:issue:jira`, `read:graph:team:atlassian`, `read:graph:user:atlassian`, `read:graph:component:compass` | Teamwork Graph assumption checks, as the viewing user |
 
