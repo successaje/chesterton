@@ -1,3 +1,4 @@
+import { rememberNames } from '../lib/format';
 import type { Api, ApiError, ApiName, Fence, FenceDraft, FenceMatch, Result } from './types';
 
 /** Thrown for resolver errors, carrying field-level validation messages. */
@@ -75,6 +76,9 @@ export async function call<N extends ApiName>(name: N, payload: Api[N][0] = {} a
     result = await mockImpl.mockCall(name, payload);
   }
   if (!result.ok) throw new ApiFailure(result.error);
+  // Responses that show people carry their display names.
+  const people = (result.data as { people?: unknown } | null)?.people;
+  if (people && typeof people === 'object') rememberNames(people as Record<string, string>);
   return result.data;
 }
 

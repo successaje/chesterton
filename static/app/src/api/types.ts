@@ -82,11 +82,11 @@ export interface GraphQueryInfo {
 export interface Api {
   issuePanel: [
     Record<string, never>,
-    { issueKey: string; work: WorkItem | null; attached: Array<{ fence: Fence; explanation: string }>; contradictions: FenceMatch[]; draft?: FenceDraft | null },
+    { issueKey: string; work: WorkItem | null; attached: Array<{ fence: Fence; explanation: string }>; contradictions: FenceMatch[]; draft?: FenceDraft | null; people?: Record<string, string> },
   ];
-  overview: [Record<string, never>, { weather: Forecast; fences: Fence[] }];
+  overview: [Record<string, never>, { weather: Forecast; fences: Fence[]; people?: Record<string, string> }];
   listFences: [{ statuses?: Fence['status'][] }, Fence[]];
-  getFence: [{ id: string; refresh?: boolean }, { fence: Fence; events: FenceEvent[]; intact: boolean }];
+  getFence: [{ id: string; refresh?: boolean }, { fence: Fence; events: FenceEvent[]; intact: boolean; people?: Record<string, string> }];
   createFence: [{ input: FenceInput; issueKey?: string }, Fence];
   updateFence: [{ id: string; input: FenceInput }, Fence];
   linkFence: [{ id: string; issueKey: string }, Fence];

@@ -2,10 +2,10 @@ import Resolver from '@forge/resolver';
 import { NotFound, ValidationFailed } from '../app/service';
 import { describeCheck, evaluateCheck } from '../core/checks';
 import { compileAssumption } from '../core/compile';
-import type { Check, Confirmation, Fence, FenceStatus } from '../core/types';
+import type { Check, Confirmation, Fence, FenceEvent, FenceStatus } from '../core/types';
 import type { FenceInput } from '../core/validate';
 import { graphAvailable, graphRowCount } from '../adapters/graph';
-import { getWorkItemText, jiraFacts, listProjectKeys, lookupIssues } from '../adapters/jira';
+import { displayNames, getWorkItemText, jiraFacts, listProjectKeys, lookupIssues } from '../adapters/jira';
 import { GRAPH_QUERIES } from '../graph/queries';
 import { ensureMigrated } from '../storage/sql';
 import { needsConsent } from './consent';
@@ -83,6 +83,25 @@ const SETTINGS_MODULE = 'chesterton-settings';
 
 const resolver = new Resolver();
 
+/**
+ * Display names for the people the UI shows: owners, confirmers, people a
+ * check watches, and who did what in the history. Looked up as the viewer, so
+ * nobody sees a name Jira would hide from them.
+ */
+async function peopleFor(fences: Fence[], events: Array<Pick<FenceEvent, 'actorAccountId'>> = []): Promise<Record<string, string>> {
+  const ids = new Set<string>();
+  for (const f of fences) {
+    if (f.ownerAccountId) ids.add(f.ownerAccountId);
+    for (const a of f.assumptions) {
+      if (a.confirmerAccountId) ids.add(a.confirmerAccountId);
+      if (a.check?.type === 'user_active') ids.add(a.check.accountId);
+    }
+  }
+  for (const e of events) if (e.actorAccountId) ids.add(e.actorAccountId);
+  const names = await displayNames([...ids], { asUser: true }).catch(() => new Map<string, string>());
+  return Object.fromEntries(names);
+}
+
 // ── Issue panel ────────────────────────────────────────────────────────────
 
 resolver.define(
@@ -107,6 +126,7 @@ resolver.define(
       attached: refreshed.map((r) => ({ fence: r.fence, explanation: r.explanation })),
       contradictions,
       draft: attached.length === 0 ? await draftFor(issueKey, true).catch(() => null) : null,
+      people: await peopleFor([...refreshed.map((r) => r.fence), ...contradictions.map((m) => m.fence)]),
     };
   }),
 );
@@ -124,7 +144,7 @@ resolver.define(
       ? (await service.evaluate(stored.id, userFacts(context.accountId, stored), {}, context.accountId)).fence
       : stored;
     const history = await service.history(fence.id);
-    return { fence, ...history };
+    return { fence, ...history, people: await peopleFor([fence], history.events) };
   }),
 );
 
@@ -186,7 +206,7 @@ resolver.define(
   wrap(async () => {
     const service = getService();
     const [weather, fences] = await Promise.all([service.weather(), service.list()]);
-    return { weather, fences };
+    return { weather, fences, people: await peopleFor(fences) };
   }),
 );
 
@@ -270,7 +290,7 @@ resolver.define(
     }
     const service = getService();
     const [weather, fences] = await Promise.all([service.weather(), service.list()]);
-    return { weather, fences };
+    return { weather, fences, people: await peopleFor(fences) };
   }),
 );
 

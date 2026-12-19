@@ -21,7 +21,7 @@
 <p align="center">
   <img alt="Built on Atlassian Forge" src="https://img.shields.io/badge/Forge-Runs_on_Atlassian-0052CC" />
   <img alt="Rovo agent, skill and MCP" src="https://img.shields.io/badge/Rovo-agent_·_skill_·_MCP-6554C0" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-202_passing-1F845A" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-203_passing-1F845A" />
   <img alt="Codegeist 2026" src="https://img.shields.io/badge/Codegeist-2026-C8792C" />
 </p>
 
@@ -220,7 +220,7 @@ npm test                         # 189 core, service, adapter and Bitbucket test
 npm run typecheck && npm run lint
 npm run manifest:check           # Forge's own manifest validator, no login needed
 npm --prefix static/app run dev  # the full UI on a realistic sample workspace, no Jira needed
-npm --prefix static/app test     # 13 UI tests
+npm --prefix static/app test     # 14 UI tests
 npm --prefix site run dev        # the landing site
 ```
 

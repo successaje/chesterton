@@ -29,10 +29,12 @@ interface Props {
   onChanged: (fence: Fence) => void;
   onEdit: (fence: Fence) => void;
   siteUrl?: string;
+  /** In a Jira modal, which has its own close button. */
+  hideClose?: boolean;
 }
 
 /** Everything about one fence: why it exists, whether it still holds, and its history. */
-export function FenceDetail({ fenceId, onClose, onChanged, onEdit, siteUrl }: Props) {
+export function FenceDetail({ fenceId, onClose, onChanged, onEdit, siteUrl, hideClose }: Props) {
   const toast = useToast();
   const state = useAsync(() => call('getFence', { id: fenceId, refresh: true }), [fenceId]);
   const [busy, setBusy] = useState<string>();
@@ -82,7 +84,7 @@ export function FenceDetail({ fenceId, onClose, onChanged, onEdit, siteUrl }: Pr
               </Button>
             </>
           )}
-          <Button variant="subtle" iconOnly icon={<X />} onClick={onClose} aria-label="Close" />
+          {!hideClose && <Button variant="subtle" iconOnly icon={<X />} onClick={onClose} aria-label="Close" />}
         </div>
       </div>
 

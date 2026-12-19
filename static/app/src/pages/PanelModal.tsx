@@ -41,7 +41,7 @@ export function PanelModal({ ctx, modal }: { ctx: Context; modal: Modal }) {
   }
   return (
     <div className="panel-modal-fence">
-      <FenceDetail fenceId={modal.fenceId} siteUrl={ctx.siteUrl} onClose={close} onChanged={() => setChanged(true)} onEdit={setEditing} />
+      <FenceDetail fenceId={modal.fenceId} siteUrl={ctx.siteUrl} onClose={close} onChanged={() => setChanged(true)} onEdit={setEditing} hideClose />
     </div>
   );
 }

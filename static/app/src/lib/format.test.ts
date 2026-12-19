@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { age, initials, plural, relative } from './format';
+import { age, initials, plural, relative, personName, rememberNames } from './format';
 
 const NOW = Date.parse('2026-12-15T12:00:00Z');
 
@@ -18,5 +18,14 @@ describe('format', () => {
     expect(initials('Priya Shah')).toBe('PS');
     expect(plural(1, 'fence')).toBe('1 fence');
     expect(plural(3, 'fence')).toBe('3 fences');
+  });
+});
+
+describe('personName', () => {
+  it('uses names Jira returned, and falls back without one', () => {
+    expect(personName('acc-jira-1')).toBe('Teammate');
+    rememberNames({ 'acc-jira-1': 'Aje Success' });
+    expect(personName('acc-jira-1')).toBe('Aje Success');
+    expect(personName(undefined)).toBe('Someone');
   });
 });

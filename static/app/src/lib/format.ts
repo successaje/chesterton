@@ -49,9 +49,16 @@ const NAMES: Record<string, string> = {
   'demo-user': 'You',
 };
 
+/** Display names Jira gave us for this viewer, filled in as responses arrive. */
+const known = new Map<string, string>();
+
+export function rememberNames(people: Record<string, string>): void {
+  for (const [id, name] of Object.entries(people)) if (name) known.set(id, name);
+}
+
 export function personName(accountId?: string): string {
   if (!accountId) return 'Someone';
-  return NAMES[accountId] ?? 'Teammate';
+  return known.get(accountId) ?? NAMES[accountId] ?? 'Teammate';
 }
 
 export function initials(name: string): string {
