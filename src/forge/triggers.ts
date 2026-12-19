@@ -2,6 +2,7 @@ import { addComment, getWorkItemText, jiraFacts } from '../adapters/jira';
 import type { Fence } from '../core/types';
 import { ensureMigrated, migrate } from '../storage/sql';
 import { getService, getSettings } from './context';
+import { offerIncidentFence } from './incidents';
 import { contradictionComment } from './messages';
 
 /**
@@ -37,7 +38,8 @@ function hasCounts(fence: Fence): boolean {
 /**
  * On work item created or updated:
  * 1. re-check fences that watch this work item, or count work items;
- * 2. for new work items, warn when the work looks like it goes against a fence.
+ * 2. for new work items, warn when the work looks like it goes against a fence;
+ * 3. when an incident closes with a linked fix, offer a fence for the fix.
  */
 export async function onIssueEvent(event: IssueEvent): Promise<void> {
   if (event.selfGenerated) return;
@@ -52,7 +54,11 @@ export async function onIssueEvent(event: IssueEvent): Promise<void> {
     only: (f) => watchesIssue(f, issueKey) || hasCounts(f),
   });
 
-  if (event.eventType !== 'avi:jira:created:issue') return;
+  if (event.eventType !== 'avi:jira:created:issue') {
+    const statusChanged = !event.changelog?.items || event.changelog.items.some((i) => i.field === 'status' || i.field === 'resolution');
+    if (statusChanged) await offerIncidentFence(issueKey);
+    return;
+  }
   const settings = await getSettings();
   if (!settings.commentOnContradiction) return;
   const work = await getWorkItemText(issueKey);

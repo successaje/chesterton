@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronRight, MessageSquareWarning, Plus, ShieldCheck } from 'lucide-react';
+import { ChevronRight, FilePenLine, MessageSquareWarning, Plus, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { ApiFailure, call, type Context } from '../api/client';
-import type { Fence, FenceMatch } from '../api/types';
+import type { Fence, FenceDraft, FenceMatch } from '../api/types';
 import { FenceDetail } from '../components/FenceDetail';
 import { FenceWizard } from '../components/FenceWizard';
 import { StateIcon } from '../components/fence';
@@ -17,7 +17,7 @@ import { useAsync } from '../lib/useAsync';
 export function IssuePanel({ ctx }: { ctx: Context }) {
   const state = useAsync(() => call('issuePanel'), [ctx.issueKey]);
   const [openId, setOpenId] = useState<string>();
-  const [wizard, setWizard] = useState<{ fence?: Fence } | null>(null);
+  const [wizard, setWizard] = useState<{ fence?: Fence; draft?: FenceDraft } | null>(null);
   const [overriding, setOverriding] = useState<FenceMatch>();
   const [dismissed, setDismissed] = useState<string[]>([]);
 
@@ -72,6 +72,8 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
             ))}
           </AnimatePresence>
 
+          {data.draft && data.attached.length === 0 && <IncidentDraft draft={data.draft} onReview={() => setWizard({ draft: data.draft! })} />}
+
           {data.attached.length > 0 ? (
             <div className="stack gap-8">
               <span className="eyebrow">Guarded by</span>
@@ -80,7 +82,8 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
               ))}
             </div>
           ) : (
-            contradictions.length === 0 && (
+            contradictions.length === 0 &&
+            !data.draft && (
               <div className="panel-empty">
                 <Post mood="calm" size={64} />
                 <div className="stack gap-4">
@@ -115,6 +118,7 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
       <FenceWizard
         open={!!wizard}
         fence={wizard?.fence}
+        draft={wizard?.draft}
         issueKey={ctx.issueKey}
         initialTitle={wizard?.fence ? undefined : ''}
         onClose={() => setWizard(null)}
@@ -215,3 +219,26 @@ function PanelSkeleton() {
     </div>
   );
 }
+
+/** A fence Chesterton drafted because this incident closed with a fix. */
+function IncidentDraft({ draft, onReview }: { draft: FenceDraft; onReview: () => void }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="incident-draft stack gap-8">
+      <div className="row gap-8">
+        <FilePenLine size={16} aria-hidden />
+        <span className="eyebrow">Suggested fence</span>
+      </div>
+      <strong>{draft.title}</strong>
+      <span className="body-sm subtle">
+        This incident is closed and {draft.fixes.join(', ')} looks like the fix. Fixes like this get cleaned up later by someone who never saw the incident. Put a fence
+        up so the reason stays with the code.
+      </span>
+      <div>
+        <Button variant="primary" size="sm" onClick={onReview}>
+          Review the draft
+        </Button>
+      </div>
+    </motion.div>
+  );
+}
+

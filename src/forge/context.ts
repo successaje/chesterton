@@ -13,12 +13,15 @@ export interface Settings {
   commentOnStatusChange: boolean;
   /** Minimum match score (0..1) for a contradiction comment. */
   contradictionThreshold: number;
+  /** Offer a draft fence when an incident closes with a linked fix. */
+  suggestFromIncidents: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   commentOnContradiction: true,
   commentOnStatusChange: true,
   contradictionThreshold: 0.6,
+  suggestFromIncidents: true,
 };
 
 const SETTINGS_KEY = 'settings:v1';

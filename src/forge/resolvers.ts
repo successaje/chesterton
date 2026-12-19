@@ -12,6 +12,7 @@ import { needsConsent } from './consent';
 import { getService, getSettings, saveSettings, type Settings } from './context';
 import { seedDemo } from './demo';
 import { onIssueEvent } from './triggers';
+import { draftFor } from './incidents';
 import { resetSample, getTour, isJiraAdmin, listProjects, runTourStep, saveTour, type TourStep } from './tour';
 
 /**
@@ -105,6 +106,7 @@ resolver.define(
       work,
       attached: refreshed.map((r) => ({ fence: r.fence, explanation: r.explanation })),
       contradictions,
+      draft: attached.length === 0 ? await draftFor(issueKey, true).catch(() => null) : null,
     };
   }),
 );

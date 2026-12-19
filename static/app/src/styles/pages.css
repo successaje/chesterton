@@ -463,3 +463,14 @@ body.panel.overlay-open #root {
 @media (max-width: 640px) {
   .tour { flex-direction: column; }
 }
+
+/* A fence drafted from a closed incident: an offer, so calmer than a warning. */
+.incident-draft {
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--discovery-bg);
+  border: 1px solid color-mix(in srgb, var(--discovery-text) 35%, transparent);
+}
+.incident-draft svg {
+  color: var(--discovery-text);
+}

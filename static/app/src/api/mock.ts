@@ -5,6 +5,7 @@
  */
 import { compileAssumption } from '../../../../src/core/compile';
 import { describeCheck, evaluateCheck, type FactProvider } from '../../../../src/core/checks';
+import { incidentDraft } from '../../../../src/core/incident';
 import { findContradictions } from '../../../../src/core/matcher';
 import { evaluateFence } from '../../../../src/core/status';
 import { forecast } from '../../../../src/core/weather';
@@ -73,7 +74,7 @@ let fences: Fence[] = [
     linkedIssues: ['INC-231', 'SHOP-88'],
     guards: [{ type: 'removal', pattern: 'withRetry', glob: 'src/checkout/**', mode: 'block' }],
     assumptions: [
-      { id: 'a1', text: 'INC-231 is still open: the provider still times out under load', tier: 'auto', role: 'reason', check: { type: 'issue_status', issueKey: 'INC-231', expect: 'open' } },
+      { id: 'a1', text: "The provider's timeout bug (tracked in INC-231) is not fixed yet", tier: 'auto', role: 'reason', check: { type: 'issue_status', issueKey: 'INC-231', expect: 'open' } },
       { id: 'a2', text: 'The payment provider still offers no uptime guarantee', tier: 'source', role: 'reason', cadenceDays: 30, lastConfirmation: { at: daysAgo(12), answer: 'still_true', byAccountId: 'acc-sam' } },
     ],
     createdAt: daysAgo(287),
@@ -223,6 +224,20 @@ const handlers: Handlers = {
   async issuePanel() {
     const params = new URLSearchParams(window.location.search);
     const issueKey = params.get('issue') ?? 'SHOP-142';
+    // ?issue=INC-307: a closed incident with a fix and no fence yet, so Chesterton offers one.
+    if (issueKey === 'INC-307') {
+      const facts = {
+        key: 'INC-307',
+        title: 'Search returned stale prices for 40 minutes after a deploy',
+        issueType: 'Incident',
+        labels: [],
+        done: true,
+        links: [{ key: 'SHOP-188', title: 'Purge the price cache on every deploy', relation: 'is fixed by', done: true }],
+      };
+      const work = { key: facts.key, title: facts.title, description: '', project: 'INC', components: [], labels: [], issueType: 'Incident' };
+      const attached = fences.filter((f) => f.linkedIssues.includes(issueKey));
+      return { issueKey, work, attached: attached.map((fence) => ({ fence, explanation: '' })), contradictions: [], draft: attached.length ? null : incidentDraft(facts) };
+    }
     const work =
       issueKey === 'INC-231'
         ? { key: 'INC-231', title: 'Checkout dropped 4% of orders when the payment provider timed out', description: '', project: 'INC', components: [], labels: ['incident'], issueType: 'Incident' }

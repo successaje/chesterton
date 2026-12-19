@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, Plus, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiFailure, call } from '../api/client';
-import type { Assumption, Check as CheckType, Evaluation, Fence, FenceInput, GuardRule, Proposal } from '../api/types';
+import type { Assumption, Check as CheckType, Evaluation, Fence, FenceDraft, FenceInput, GuardRule, Proposal } from '../api/types';
 import { Post } from '../illustrations/Post';
 import { StateIcon } from './fence';
 import { Button, Dialog, Field, TierBadge, useToast } from './ui';
@@ -19,13 +19,15 @@ interface Props {
   issueKey?: string;
   /** Pre-filled title, e.g. from the work item the user is on. */
   initialTitle?: string;
+  /** A draft to start from, e.g. one Chesterton offered for a closed incident. */
+  draft?: FenceDraft;
 }
 
 const STEPS = ['Decision', 'Assumptions', 'Guards'] as const;
 
 const EXAMPLES = [
   'Fewer than 3 mobile clients',
-  'INC-231 is still open',
+  'PAY-88 is not fixed yet',
   'Until 2027-03-31',
   'Team Payments owns checkout-service',
   'The vendor contract still requires EU hosting',
@@ -40,23 +42,25 @@ const newKey = () => `d${++draftSeq}`;
  * Chesterton: type an assumption in plain words and watch it compile into a
  * live check, with the current result shown before saving.
  */
-export function FenceWizard({ open, onClose, onSaved, fence, issueKey, initialTitle }: Props) {
+export function FenceWizard({ open, onClose, onSaved, fence, issueKey, initialTitle, draft }: Props) {
   return (
     <Dialog open={open} onClose={onClose} wide title={fence ? `Edit ${fence.key}` : 'Put up a fence'} subtitle={fence ? undefined : 'Record a decision so nobody removes it without knowing why, and so it reopens itself when its reasons are gone.'}>
-      <WizardBody onClose={onClose} onSaved={onSaved} fence={fence} issueKey={issueKey} initialTitle={initialTitle} />
+      <WizardBody onClose={onClose} onSaved={onSaved} fence={fence} issueKey={issueKey} initialTitle={initialTitle} draft={draft} />
     </Dialog>
   );
 }
 
-function WizardBody({ onClose, onSaved, fence, issueKey, initialTitle }: Omit<Props, 'open'>) {
+function WizardBody({ onClose, onSaved, fence, issueKey, initialTitle, draft }: Omit<Props, 'open'>) {
   const toast = useToast();
   const [step, setStep] = useState(0);
-  const [title, setTitle] = useState(fence?.title ?? initialTitle ?? '');
-  const [statement, setStatement] = useState(fence?.statement ?? '');
-  const [rationale, setRationale] = useState(fence?.rationale ?? '');
+  const [title, setTitle] = useState(fence?.title ?? draft?.title ?? initialTitle ?? '');
+  const [statement, setStatement] = useState(fence?.statement ?? draft?.statement ?? '');
+  const [rationale, setRationale] = useState(fence?.rationale ?? draft?.rationale ?? '');
   const [rejected, setRejected] = useState<string[]>(fence?.rejectedAlternatives ?? []);
   const [assumptions, setAssumptions] = useState<Draft[]>(() =>
-    (fence?.assumptions ?? []).map(({ lastEvaluation: _e, ...a }) => ({ ...a, key: a.id })),
+    fence
+      ? fence.assumptions.map(({ lastEvaluation: _e, ...a }) => ({ ...a, key: a.id }))
+      : (draft?.assumptions ?? []).map(({ id: _id, ...a }, i) => ({ ...a, key: `draft-${i}` }) as Draft),
   );
   const [guards, setGuards] = useState<GuardRule[]>(fence?.guards ?? []);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -84,7 +88,7 @@ function WizardBody({ onClose, onSaved, fence, issueKey, initialTitle }: Omit<Pr
       rejectedAlternatives: rejected,
       guards,
       assumptions: assumptions.map(({ key: _k, ...a }) => a),
-      linkedIssues: fence?.linkedIssues ?? (issueKey ? [issueKey] : []),
+      linkedIssues: fence?.linkedIssues ?? draft?.linkedIssues ?? (issueKey ? [issueKey] : []),
       scope: fence?.scope,
     };
     setSaving(true);

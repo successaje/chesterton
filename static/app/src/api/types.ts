@@ -17,9 +17,11 @@ export type { FenceInput } from '../../../../src/core/validate';
 export type { Forecast } from '../../../../src/core/weather';
 export type { FenceMatch } from '../../../../src/core/matcher';
 export type { Proposal } from '../../../../src/core/compile';
+export type { FenceDraft } from '../../../../src/core/incident';
 
 import type { Fence, FenceEvent, Evaluation } from '../../../../src/core/types';
 import type { FenceMatch } from '../../../../src/core/matcher';
+import type { FenceDraft } from '../../../../src/core/incident';
 import type { Forecast } from '../../../../src/core/weather';
 import type { Proposal } from '../../../../src/core/compile';
 import type { FenceInput } from '../../../../src/core/validate';
@@ -77,7 +79,10 @@ export interface GraphQueryInfo {
 
 /** Every resolver the UI calls, with its payload and result. */
 export interface Api {
-  issuePanel: [Record<string, never>, { issueKey: string; work: WorkItem | null; attached: Array<{ fence: Fence; explanation: string }>; contradictions: FenceMatch[] }];
+  issuePanel: [
+    Record<string, never>,
+    { issueKey: string; work: WorkItem | null; attached: Array<{ fence: Fence; explanation: string }>; contradictions: FenceMatch[]; draft?: FenceDraft | null },
+  ];
   overview: [Record<string, never>, { weather: Forecast; fences: Fence[] }];
   listFences: [{ statuses?: Fence['status'][] }, Fence[]];
   getFence: [{ id: string; refresh?: boolean }, { fence: Fence; events: FenceEvent[]; intact: boolean }];

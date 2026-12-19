@@ -1,5 +1,6 @@
 import api, { route } from '@forge/api';
 import type { FactProvider } from '../core/checks';
+import type { IncidentFacts, LinkedItem } from '../core/incident';
 import type { IssueInfo } from '../core/history';
 
 /**
@@ -168,6 +169,44 @@ export async function getWorkItemText(issueKey: string, options?: JiraOptions): 
     components: (issue.fields.components ?? []).map((c) => c.name ?? '').filter(Boolean),
     labels: issue.fields.labels ?? [],
     issueType: issue.fields.issuetype?.name ?? '',
+  };
+}
+
+interface LinkSide {
+  key?: string;
+  fields?: { summary?: string; status?: { statusCategory?: { key?: string } } };
+}
+
+/** What Chesterton needs to offer a fence for a closed incident. */
+export async function getIncidentFacts(issueKey: string, options?: JiraOptions): Promise<IncidentFacts | null> {
+  const res = await requester(options).requestJira(
+    route`/rest/api/3/issue/${issueKey}?fields=summary,labels,project,issuetype,status,issuelinks`,
+    { headers: { Accept: 'application/json' } },
+  );
+  if (!res.ok) return null;
+  const issue = (await res.json()) as SearchIssue & {
+    fields: { issuelinks?: Array<{ type?: { inward?: string; outward?: string }; inwardIssue?: LinkSide; outwardIssue?: LinkSide }> };
+  };
+  const links: LinkedItem[] = [];
+  for (const l of issue.fields.issuelinks ?? []) {
+    // Jira words each link from this work item's side: inward text for an inward issue.
+    const other = l.inwardIssue ?? l.outwardIssue;
+    if (!other?.key) continue;
+    links.push({
+      key: other.key,
+      title: other.fields?.summary ?? '',
+      relation: (l.inwardIssue ? l.type?.inward : l.type?.outward) ?? '',
+      done: other.fields?.status?.statusCategory?.key === 'done',
+    });
+  }
+  return {
+    key: issue.key,
+    title: issue.fields.summary ?? '',
+    issueType: issue.fields.issuetype?.name ?? '',
+    labels: issue.fields.labels ?? [],
+    done: issue.fields.status?.statusCategory?.key === 'done',
+    project: issue.fields.project?.key,
+    links,
   };
 }
 

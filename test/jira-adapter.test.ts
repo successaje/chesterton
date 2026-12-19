@@ -166,3 +166,38 @@ describe('displayNames', () => {
     expect(await jira.displayNames([])).toEqual(new Map());
   });
 });
+
+describe('getIncidentFacts', () => {
+  it('words each link from the incident side and reads whether linked work is done', async () => {
+    responder = () => ({
+      status: 200,
+      body: {
+        key: 'INC-231',
+        fields: {
+          summary: 'Payments failing',
+          issuetype: { name: 'Incident' },
+          labels: [],
+          status: { statusCategory: { key: 'done' } },
+          project: { key: 'INC' },
+          issuelinks: [
+            { type: { inward: 'is fixed by', outward: 'fixes' }, inwardIssue: { key: 'SHOP-1', fields: { summary: 'Retry', status: { statusCategory: { key: 'done' } } } } },
+            { type: { inward: 'is blocked by', outward: 'blocks' }, outwardIssue: { key: 'SHOP-2', fields: { summary: 'Docs', status: { statusCategory: { key: 'new' } } } } },
+            { type: { inward: 'x', outward: 'y' } },
+          ],
+        },
+      },
+    });
+    const facts = await jira.getIncidentFacts('INC-231');
+    expect(facts).toMatchObject({ key: 'INC-231', issueType: 'Incident', done: true, project: 'INC' });
+    expect(facts!.links).toEqual([
+      { key: 'SHOP-1', title: 'Retry', relation: 'is fixed by', done: true },
+      { key: 'SHOP-2', title: 'Docs', relation: 'blocks', done: false },
+    ]);
+    expect(calls[0]!.as).toBe('app');
+  });
+
+  it('returns null when the work item cannot be read', async () => {
+    responder = () => ({ status: 404 });
+    expect(await jira.getIncidentFacts('INC-1')).toBeNull();
+  });
+});
