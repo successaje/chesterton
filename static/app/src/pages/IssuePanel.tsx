@@ -38,7 +38,9 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
   }
 
   return (
-    <div className="panel-root stack gap-12">
+    // Jira sizes this frame to its content, and dialogs float outside the content,
+    // so give the frame room while one is open.
+    <div className={`panel-root stack gap-12${wizard || openId || overriding ? ' panel-room' : ''}`}>
       {!data ? (
         <PanelSkeleton />
       ) : (

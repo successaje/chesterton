@@ -474,3 +474,8 @@ body.panel.overlay-open #root {
 .incident-draft svg {
   color: var(--discovery-text);
 }
+
+/* While a dialog or sheet is open in the work item panel, Jira's frame must be tall enough to show it. */
+.panel-room {
+  min-height: 720px;
+}
