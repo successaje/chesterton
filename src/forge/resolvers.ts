@@ -187,7 +187,7 @@ resolver.define(
 resolver.define(
   'compileAssumption',
   wrap(async (p: { text: string; mentions?: Array<{ accountId: string; displayName: string }> }) =>
-    compileAssumption(p.text ?? '', { projectKeys: await listProjectKeys({ asUser: true }), mentions: p.mentions }),
+    compileAssumption(p.text ?? '', { projectKeys: await listProjectKeys({ asUser: true }), mentions: p.mentions, graph: graphAvailable() }),
   ),
 );
 

@@ -23,6 +23,12 @@ export interface CompileContext {
   /** People mentioned with the assumption, e.g. from an @mention picker. */
   mentions?: Array<{ accountId: string; displayName: string }>;
   now?: Date;
+  /**
+   * Whether Teamwork Graph queries are registered for this app. When false,
+   * ownership assumptions are confirmed by a person instead of proposing a
+   * check that can't run. Defaults to true.
+   */
+  graph?: boolean;
 }
 
 export interface Proposal {
@@ -165,6 +171,15 @@ export function compileAssumption(raw: string, ctx: CompileContext = {}): Propos
   if (owns && !/\bnobody\b/i.test(owns[1]!)) {
     const team = owns[1]!.replace(/^team\s+/i, '').trim();
     const component = owns[2]!.replace(/\s+(?:service|component|repo|repository)$/i, '').trim();
+    if (ctx.graph === false) {
+      return {
+        tier: 'manual',
+        role,
+        needsInput: [],
+        cadenceDays: 90,
+        explanation: `A person confirms that ${team} still owns ${component}. Once Teamwork Graph queries are set up for Chesterton, this is checked automatically`,
+      };
+    }
     return {
       tier: 'auto',
       role,

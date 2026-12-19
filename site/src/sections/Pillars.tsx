@@ -151,7 +151,7 @@ function WakeDemo() {
       <div className="assumption-row">
         <span className="assumption-mark">✓</span>
         <span className="assumption-text">Team Mobile still owns the API</span>
-        <span className="assumption-tier">Teamwork Graph</span>
+        <span className="assumption-tier">Confirmed by a person</span>
       </div>
       <p className="wake-note">
         {broken
@@ -247,7 +247,7 @@ export function Pillars() {
             body="Every night, and on every related Jira change, it re-checks each assumption. A broken condition sends the fence under review. When every reason is gone, it is safe to remove."
             points={[
               'JQL counts, statuses, dates, people',
-              'Teamwork Graph ownership',
+              'People confirm what Jira can\u2019t see',
               'A daily Decision Weather digest',
             ]}
             demo={<WakeDemo />}

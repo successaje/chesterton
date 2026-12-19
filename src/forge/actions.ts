@@ -1,3 +1,4 @@
+import { graphAvailable } from '../adapters/graph';
 import { NotFound, ValidationFailed } from '../app/service';
 import { describeCheck } from '../core/checks';
 import { compileAssumption } from '../core/compile';
@@ -193,7 +194,7 @@ export async function recordDecision(payload: Payload, context: ActionContext) {
     const caller = callerOf(context);
     if (!caller) return { error: 'Only a signed-in person can record a decision' };
     const assumptionText = str(payload, 'assumption');
-    const proposal = assumptionText ? compileAssumption(assumptionText, { projectKeys: await listProjectKeys(AS_USER) }) : null;
+    const proposal = assumptionText ? compileAssumption(assumptionText, { projectKeys: await listProjectKeys(AS_USER), graph: graphAvailable() }) : null;
     const usable = proposal && proposal.tier === 'auto' && proposal.needsInput.length === 0;
     const issueKey = str(payload, 'issueKey') || payload.context?.jira?.issueKey || '';
     const service = getService();

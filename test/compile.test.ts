@@ -69,6 +69,13 @@ describe('compileAssumption', () => {
     });
   });
 
+  it('asks a person about ownership when no Teamwork Graph queries are set up', () => {
+    const p = compileAssumption('Team Payments owns the checkout service', { graph: false });
+    expect(p.tier).toBe('manual');
+    expect(p.check).toBeUndefined();
+    expect(p.explanation).toContain('Once Teamwork Graph queries are set up');
+  });
+
   it('compiles counts, using a project key when one is named', () => {
     const p = compileAssumption('While MOB has fewer than five mobile clients', { projectKeys: ['MOB'] });
     expect(p.check).toEqual({ type: 'jql_count', jql: 'project = MOB', op: '<', value: 5 });

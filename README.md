@@ -21,7 +21,7 @@
 <p align="center">
   <img alt="Built on Atlassian Forge" src="https://img.shields.io/badge/Forge-Runs_on_Atlassian-0052CC" />
   <img alt="Rovo agent, skill and MCP" src="https://img.shields.io/badge/Rovo-agent_·_skill_·_MCP-6554C0" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-203_passing-1F845A" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-204_passing-1F845A" />
   <img alt="Codegeist 2026" src="https://img.shields.io/badge/Codegeist-2026-C8792C" />
 </p>
 
@@ -81,7 +81,7 @@ flowchart LR
     subgraph Watch["Watch: nightly and on Jira events"]
       S1 --> C{Checks}
       C -->|auto| J[Jira JQL counts,<br/>work item status, dates,<br/>people still active]
-      C -->|auto, as the viewer| G[Teamwork Graph:<br/>team still owns component]
+      C -->|optional, as the viewer| G[Teamwork Graph, once set up:<br/>team still owns component]
       C -->|person| P[Confirm every N days]
     end
     subgraph Act
@@ -101,9 +101,11 @@ Not everything can be checked by a machine, and Chesterton says so instead of pr
 
 | Tier | Example | How it is checked |
 |---|---|---|
-| 🟢 **Checked automatically** | "Fewer than 3 mobile clients", "PAY-88, the provider's timeout bug, is not fixed yet", "Until 2027-03-31", "Lee still owns refunds", "Team Payments owns checkout-service" | JQL counts, work item status, dates, user status, or a Teamwork Graph query |
+| 🟢 **Checked automatically** | "Fewer than 3 mobile clients", "PAY-88, the provider's timeout bug, is not fixed yet", "Until 2027-03-31", "Lee still owns refunds" | JQL counts, work item status, dates, or user status |
 | 🟡 **Needs a data source** | "Refund fraud is above 0.5% of volume" | A person confirms on a cadence until a source is connected. Chesterton suggests a measurable stand-in where it can |
-| ⚪ **Confirmed by a person** | "The platform team has capacity" | The person you name is asked every N days, in the Decision Weather digest |
+| ⚪ **Confirmed by a person** | "The platform team has capacity", "Team Payments owns checkout-service" | The person you name is asked every N days, in the Decision Weather digest |
+
+Ownership assumptions such as "Team Payments owns checkout-service" can also be checked against the Teamwork Graph, once an admin registers Chesterton's two queries ([docs/teamwork-graph.md](docs/teamwork-graph.md)). This is optional and hasn't been tested against a live site yet; without it, a person confirms them.
 
 Type the assumption in plain words and the **assumption compiler** turns it into a check, showing the result *right now* before you save. See [docs/assumptions.md](docs/assumptions.md).
 
@@ -216,7 +218,7 @@ docs/          Architecture, assumptions, MCP, Bitbucket, Teamwork Graph, securi
 ```
 
 ```bash
-npm test                         # 189 core, service, adapter and Bitbucket tests
+npm test                         # 190 core, service, adapter and Bitbucket tests
 npm run typecheck && npm run lint
 npm run manifest:check           # Forge's own manifest validator, no login needed
 npm --prefix static/app run dev  # the full UI on a realistic sample workspace, no Jira needed
@@ -253,7 +255,7 @@ Design notes and trade-offs are in [docs/architecture.md](docs/architecture.md).
 
 ## Built for Codegeist 2026
 
-Chesterton is an entry in [Codegeist 2026](https://codegeist2026.devpost.com/), built on Atlassian Forge with Rovo and the Teamwork Graph. The code was written with help from Claude (Anthropic) as a coding assistant. The design, decisions and review are the team's own.
+Chesterton is an entry in [Codegeist 2026](https://codegeist2026.devpost.com/), built on Atlassian Forge with Rovo and Atlassian's MCP server. The code was written with help from Claude (Anthropic) as a coding assistant. The design, decisions and review are the team's own.
 
 ## License
 

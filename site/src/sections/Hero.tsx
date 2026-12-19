@@ -60,7 +60,7 @@ export function Hero() {
         </motion.div>
         <motion.p className="hero-built" {...fade(0.3)}>
           Built on Atlassian Forge <span aria-hidden="true">·</span> Rovo{' '}
-          <span aria-hidden="true">·</span> Teamwork Graph
+          <span aria-hidden="true">·</span> Atlassian MCP
         </motion.p>
       </div>
 

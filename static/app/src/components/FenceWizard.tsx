@@ -227,7 +227,7 @@ function AssumptionsStep({ drafts, onChange, errors }: { drafts: Draft[]; onChan
         <div className="stack gap-4">
           <strong>What would have to change for this decision to be wrong?</strong>
           <span className="subtle">
-            Write it in plain words. Chesterton turns what it can into a live check against Jira and the Teamwork Graph, and asks a person about the rest on a schedule.
+            Write it in plain words. Chesterton turns what it can into a live check against Jira, and asks a person about the rest on a schedule.
           </span>
         </div>
       </div>

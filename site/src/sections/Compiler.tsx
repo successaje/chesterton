@@ -4,7 +4,8 @@ import { Reveal } from '../components/Reveal';
 import { compileAssumption, type Check, type Proposal } from '../engine';
 import { Post } from '../illustrations/Post';
 
-const CONTEXT = { projectKeys: ['SHOP', 'MOB', 'INC', 'OPS'], mentions: [] };
+// Matches the app as installed: Teamwork Graph queries are optional, so ownership goes to a person.
+const CONTEXT = { projectKeys: ['SHOP', 'MOB', 'INC', 'OPS'], mentions: [], graph: false };
 
 const EXAMPLES = [
   'Fewer than 3 mobile clients in MOB',
