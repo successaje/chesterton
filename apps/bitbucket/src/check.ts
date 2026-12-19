@@ -1,6 +1,6 @@
 import { parseUnifiedDiff } from '../../../src/core/diff';
 import { checkGuards } from '../../../src/core/guards';
-import { FENCES_FILE_PATH, mergeVerdict, parseFencesFile, parseOverrides, type MergeVerdict } from '../../../src/core/repofile';
+import { FENCES_FILE_PATH, freshnessNote, mergeVerdict, parseFencesFile, parseOverrides, type MergeVerdict } from '../../../src/core/repofile';
 
 /**
  * The merge check, independent of Forge so it can be tested with a fake
@@ -21,7 +21,7 @@ interface PullRequest {
   destination?: { commit?: { hash?: string }; repository?: { full_name?: string } };
 }
 
-export async function runMergeCheck(ref: PullRequestRef, get: BitbucketGet): Promise<MergeVerdict> {
+export async function runMergeCheck(ref: PullRequestRef, get: BitbucketGet, now: Date = new Date()): Promise<MergeVerdict> {
   if (!Number.isInteger(ref.id) || ref.id <= 0) throw new Error('Invalid pull request id');
   const base = `/repositories/${encodeURIComponent(ref.workspace)}/${encodeURIComponent(ref.repository)}`;
 
@@ -46,7 +46,8 @@ export async function runMergeCheck(ref: PullRequestRef, get: BitbucketGet): Pro
   const changes = parseUnifiedDiff(diffRes.text);
 
   const report = checkGuards(parsed.fences, changes, { repository: pr.destination?.repository?.full_name });
-  const verdict = mergeVerdict(report, parseOverrides(pr.description));
+  const decided = mergeVerdict(report, parseOverrides(pr.description));
+  const verdict = { ...decided, message: decided.message + freshnessNote(parsed.exportedAt, now) };
 
   const touchesFile = changes.files.some((f) => f.path === FENCES_FILE_PATH || f.previousPath === FENCES_FILE_PATH);
   if (touchesFile && verdict.success) {

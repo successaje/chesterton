@@ -9,6 +9,13 @@ import type { Fence, FenceStatus, GuardRule } from './types';
 export interface RepoFencesFile {
   version: 1;
   exportedAt: string;
+  /** When any fence last changed in Jira (status, edit, retirement). */
+  fencesUpdatedAt?: string;
+  /**
+   * Short hash of every fence's key, status and last change. Chesterton
+   * settings shows the current one: if the file's differs, the file is behind.
+   */
+  fingerprint?: string;
   fences: RepoFence[];
 }
 
@@ -21,7 +28,7 @@ export const FENCES_FILE_PATH = '.chesterton/fences.json';
 const STATUSES: FenceStatus[] = ['standing', 'under_review', 'safe_to_remove', 'superseded', 'retired'];
 const MODES = ['warn', 'block'];
 
-export type ParseResult = { ok: true; fences: Fence[] } | { ok: false; error: string };
+export type ParseResult = { ok: true; fences: Fence[]; exportedAt?: string; fingerprint?: string } | { ok: false; error: string };
 
 /** Parses and validates the file. Never throws: a broken file must not crash a merge check. */
 export function parseFencesFile(text: string): ParseResult {
@@ -61,7 +68,28 @@ export function parseFencesFile(text: string): ParseResult {
       updatedAt: typeof data.exportedAt === 'string' ? data.exportedAt : '',
     });
   }
-  return { ok: true, fences };
+  return {
+    ok: true,
+    fences,
+    exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : undefined,
+    fingerprint: typeof data.fingerprint === 'string' ? data.fingerprint : undefined,
+  };
+}
+
+/** Files older than this get a note in the merge check. */
+export const STALE_AFTER_DAYS = 14;
+
+/**
+ * A note for the merge check when the file is old. The Bitbucket app can't
+ * read Jira, so it can't know the file is behind, only that it might be.
+ */
+export function freshnessNote(exportedAt: string | undefined, now: Date): string {
+  if (!exportedAt) return ` ${FENCES_FILE_PATH} has no export date, so it may be behind Jira; export it again from Chesterton settings.`;
+  const at = Date.parse(exportedAt);
+  if (Number.isNaN(at)) return '';
+  const days = Math.floor((now.getTime() - at) / 86_400_000);
+  if (days < STALE_AFTER_DAYS) return '';
+  return ` ${FENCES_FILE_PATH} was exported ${days} days ago and may be behind Jira; compare its fingerprint with Chesterton settings, or export it again.`;
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {

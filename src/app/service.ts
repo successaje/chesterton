@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { verifyChain } from '../core/audit';
 import type { RepoFencesFile } from '../core/repofile';
 import type { FactProvider } from '../core/checks';
@@ -284,12 +284,14 @@ export class FenceService {
 
   /** Fences as a JSON document the Bitbucket companion app reads from the repository. */
   async exportForRepository(repository?: string): Promise<RepoFencesFile> {
-    const fences = (await this.repo.list({ statuses: LIVE })).filter(
-      (f) => f.guards.length > 0 && (!repository || !f.scope.repositories?.length || f.scope.repositories.includes(repository)),
+    const all = await this.repo.list();
+    const fences = all.filter(
+      (f) => LIVE.includes(f.status) && f.guards.length > 0 && (!repository || !f.scope.repositories?.length || f.scope.repositories.includes(repository)),
     );
     return {
       version: 1,
       exportedAt: this.clock().toISOString(),
+      ...fencesFingerprint(all),
       fences: fences.map((f) => ({
         key: f.key,
         title: f.title,
@@ -354,4 +356,14 @@ export type { RepoFencesFile } from '../core/repofile';
 export function looksLikePath(subject: string): boolean {
   const s = subject.trim();
   return !/\s/.test(s) && (s.includes('/') || /\.[a-z0-9]{1,6}$/i.test(s)) && !/^[A-Z][A-Z0-9_]*-\d+$/.test(s);
+}
+
+/**
+ * When fences last changed, and a short hash of them. Retired fences count:
+ * taking one down must change the fingerprint, or the file would look current.
+ */
+export function fencesFingerprint(fences: Fence[]): { fencesUpdatedAt?: string; fingerprint: string } {
+  const lines = fences.map((f) => `${f.key}:${f.status}:${f.updatedAt}`).sort();
+  const fencesUpdatedAt = fences.map((f) => f.updatedAt).sort().at(-1);
+  return { fencesUpdatedAt, fingerprint: createHash('sha256').update(lines.join('\n')).digest('hex').slice(0, 8) };
 }

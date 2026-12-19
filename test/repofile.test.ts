@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseUnifiedDiff } from '../src/core/diff';
 import { checkGuards } from '../src/core/guards';
-import { mergeVerdict, parseFencesFile, parseOverrides } from '../src/core/repofile';
+import { freshnessNote, mergeVerdict, parseFencesFile, parseOverrides } from '../src/core/repofile';
+import { fencesFingerprint } from '../src/app/service';
+import { fence } from './helpers';
 
 const file = JSON.stringify({
   version: 1,
@@ -87,5 +89,36 @@ describe('mergeVerdict', () => {
   it('keeps messages short', () => {
     const long = { ...fences[0]!, rationale: 'x'.repeat(2000) };
     expect(mergeVerdict(checkGuards([long], parseUnifiedDiff(removeRetry))).message.length).toBeLessThanOrEqual(480);
+  });
+});
+
+describe('fences file freshness', () => {
+  const now = new Date('2027-01-20T00:00:00Z');
+
+  it('says nothing for a recent export', () => {
+    expect(freshnessNote('2027-01-10T00:00:00Z', now)).toBe('');
+  });
+
+  it('says how old the file is once it is two weeks old', () => {
+    expect(freshnessNote('2026-12-15T00:00:00Z', now)).toContain('was exported 36 days ago and may be behind Jira');
+  });
+
+  it('flags a file with no export date', () => {
+    expect(freshnessNote(undefined, now)).toContain('has no export date');
+  });
+
+  it('changes the fingerprint when a fence is taken down, and keeps it otherwise', () => {
+    const a = fence({ key: 'FENCE-1', status: 'standing', updatedAt: '2026-12-15T00:00:00Z' });
+    const b = fence({ key: 'FENCE-2', status: 'standing', updatedAt: '2026-12-16T00:00:00Z' });
+    const before = fencesFingerprint([a, b]);
+    expect(fencesFingerprint([b, a])).toEqual(before);
+    const after = fencesFingerprint([{ ...a, status: 'retired', updatedAt: '2026-12-20T00:00:00Z' }, b]);
+    expect(after.fingerprint).not.toBe(before.fingerprint);
+    expect(after.fencesUpdatedAt).toBe('2026-12-20T00:00:00Z');
+  });
+
+  it('reads the export date and fingerprint from the file', () => {
+    const parsed = parseFencesFile(JSON.stringify({ version: 1, exportedAt: '2026-12-15T00:00:00Z', fingerprint: 'abcd1234', fences: [] }));
+    expect(parsed).toMatchObject({ ok: true, exportedAt: '2026-12-15T00:00:00Z', fingerprint: 'abcd1234' });
   });
 });
