@@ -88,3 +88,44 @@ describe('findContradictions', () => {
     expect(findContradictions({ title: 'MongoDB' }, many, { limit: 3 })).toHaveLength(3);
   });
 });
+
+describe('technology families', () => {
+  // The seeded demo fence rejects only MongoDB; judges will type other databases.
+  const onlyMongo = { ...postgres, rejectedAlternatives: ['MongoDB'] };
+
+  it('catches a sibling of a rejected option, and says why', () => {
+    const [m] = findContradictions({ title: 'Move user sessions to DynamoDB', project: 'SHOP' }, [onlyMongo]);
+    expect(m?.fence.key).toBe('FENCE-7');
+    expect(m?.kinMention).toEqual({ mentioned: 'dynamodb', rejected: 'MongoDB', family: 'a document database' });
+    expect(m?.reason).toBe('Mentions "dynamodb", a document database like "MongoDB", which FENCE-7 considered and rejected');
+    // Strong enough to comment at the default threshold (0.6).
+    expect(m!.score).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it('catches another API style when GraphQL was rejected', () => {
+    const [m] = findContradictions({ title: 'Put a gRPC gateway in front of the orders API' }, [graphql]);
+    expect(m?.kinMention?.mentioned).toBe('grpc');
+  });
+
+  it('flags a different tool for a job the fence settled, more softly', () => {
+    const [m] = findContradictions({ title: 'Cache user sessions in Redis', project: 'SHOP' }, [onlyMongo]);
+    expect(m?.sameJob).toEqual({ mentioned: 'redis', chosen: 'postgres', family: 'a key-value store or cache' });
+    // Shown in the work item panel, but not loud enough to comment on its own.
+    expect(m!.score).toBeLessThan(0.6);
+    expect(m!.score).toBeGreaterThanOrEqual(0.34);
+  });
+
+  it('does not flag work that uses the technology the fence chose', () => {
+    expect(findContradictions({ title: 'Upgrade Postgres to version 17', project: 'SHOP' }, [onlyMongo])).toEqual([]);
+  });
+
+  it('does not flag a different tool with nothing else in common', () => {
+    expect(findContradictions({ title: 'Try Redis for the marketing site', project: 'SHOP' }, [onlyMongo])).toEqual([]);
+  });
+
+  it('still prefers an exact rejected mention', () => {
+    const [m] = findContradictions({ title: 'Move sessions to MongoDB', project: 'SHOP' }, [onlyMongo]);
+    expect(m?.rejectedMention).toBe('MongoDB');
+    expect(m?.kinMention).toBeUndefined();
+  });
+});

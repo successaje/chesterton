@@ -1,3 +1,4 @@
+import { FAMILIES, familiesOf, type Family } from './kin';
 import type { Fence } from './types';
 
 /**
@@ -5,7 +6,10 @@ import type { Fence } from './types';
  * a prompt to a coding agent) might go against.
  *
  * Deliberately deterministic: scope gating first, then term overlap, with a
- * strong boost when the text names something the fence explicitly rejected.
+ * strong boost when the text names something the fence explicitly rejected,
+ * a slightly smaller one when it names a sibling of a rejected option
+ * (DynamoDB when MongoDB was rejected), and a small one when it proposes a
+ * different tool for a job the fence settled (Redis where Postgres was chosen).
  * Every match carries the words that triggered it, so the person seeing a
  * warning can judge it in a second. No LLM is involved.
  */
@@ -24,6 +28,10 @@ export interface FenceMatch {
   score: number;
   /** A rejected alternative the text mentions, if any. This is the strongest signal. */
   rejectedMention?: string;
+  /** A technology of the same family as a rejected option: "dynamodb" for "MongoDB". */
+  kinMention?: { mentioned: string; rejected: string; family: string };
+  /** A different tool for the same job the fence settled on. */
+  sameJob?: { mentioned: string; chosen: string; family: string };
   /** Distinctive terms shared by the work and the fence. */
   sharedTerms: string[];
   reason: string;
@@ -88,6 +96,17 @@ function mentions(textTerms: string[], phrase: string): boolean {
   return false;
 }
 
+/** Family members the text names, with their families. */
+function namedMembers(textTerms: string[]): Array<{ member: string; family: Family }> {
+  const out: Array<{ member: string; family: Family }> = [];
+  for (const family of FAMILIES) for (const member of family.members) if (mentions(textTerms, member)) out.push({ member, family });
+  return out;
+}
+
+function sameTech(a: string, b: string): boolean {
+  return terms(a).join(' ') === terms(b).join(' ');
+}
+
 export interface MatchOptions {
   /** Minimum score to report. Defaults to 0.34. */
   threshold?: number;
@@ -117,6 +136,7 @@ export function findContradictions(
   for (const set of fenceTerms) for (const t of set) df.set(t, (df.get(t) ?? 0) + 1);
   const idf = (t: string) => Math.log(1 + live.length / (df.get(t) ?? 1));
 
+  const workNamed = namedMembers(workTerms);
   const matches: FenceMatch[] = [];
   live.forEach((fence, i) => {
     if (!inScope(fence, work)) return;
@@ -124,21 +144,53 @@ export function findContradictions(
     const shared = [...set].filter((t) => workSet.has(t));
 
     const rejectedMention = fence.rejectedAlternatives.find((alt) => mentions(workTerms, alt));
+    const statementTerms = terms(`${fence.title} ${fence.statement}`);
+    const chosen = namedMembers(statementTerms);
+    const isChosen = (m: string) => chosen.some((c) => sameTech(c.member, m));
+
+    let kinMention: FenceMatch['kinMention'];
+    let sameJob: FenceMatch['sameJob'];
+    if (!rejectedMention) {
+      for (const alt of fence.rejectedAlternatives) {
+        for (const family of familiesOf(alt)) {
+          const hit = workNamed.find((n) => n.family === family && !sameTech(n.member, alt) && !isChosen(n.member));
+          if (hit) {
+            kinMention = { mentioned: hit.member, rejected: alt, family: family.label };
+            break;
+          }
+        }
+        if (kinMention) break;
+      }
+    }
+    if (!rejectedMention && !kinMention && shared.length >= 1) {
+      for (const c of chosen) {
+        const hit = workNamed.find((n) => n.family.group === c.family.group && n.family !== c.family && !isChosen(n.member));
+        if (hit) {
+          sameJob = { mentioned: hit.member, chosen: c.member, family: hit.family.label };
+          break;
+        }
+      }
+    }
     // One shared word is a coincidence, not a contradiction.
-    if (!rejectedMention && shared.length < 2) return;
+    if (!rejectedMention && !kinMention && !sameJob && shared.length < 2) return;
 
     const weight = (xs: Iterable<string>) => [...xs].reduce((sum, t) => sum + idf(t), 0);
     const denominator = Math.min(weight(set), weight(workSet)) || 1;
     const overlap = weight(shared) / denominator;
 
-    const score = Math.min(1, rejectedMention ? 0.6 + overlap * 0.4 : overlap);
+    const base = rejectedMention ? 0.6 : kinMention ? 0.55 : sameJob ? 0.4 : 0;
+    const score = Math.min(1, base ? base + overlap * 0.4 : overlap);
     if (score < threshold) return;
 
     const top = shared.sort((a, b) => idf(b) - idf(a)).slice(0, 5);
     const reason = rejectedMention
       ? `Mentions "${rejectedMention}", which ${fence.key} considered and rejected`
-      : `Shares ${top.map((t) => `"${t}"`).join(', ')} with ${fence.key}`;
-    matches.push({ fence, score: Math.round(score * 100) / 100, rejectedMention, sharedTerms: top, reason });
+      : kinMention
+        ? `Mentions "${kinMention.mentioned}", ${kinMention.family} like "${kinMention.rejected}", which ${fence.key} considered and rejected`
+        : sameJob
+          ? `Proposes "${sameJob.mentioned}" (${sameJob.family}) where ${fence.key} settled on "${sameJob.chosen}"`
+          : `Shares ${top.map((t) => `"${t}"`).join(', ')} with ${fence.key}`;
+    matches.push({ fence, score: Math.round(score * 100) / 100, rejectedMention, kinMention, sameJob, sharedTerms: top, reason });
   });
 
   return matches.sort((a, b) => b.score - a.score).slice(0, options.limit ?? 5);
