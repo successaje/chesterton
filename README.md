@@ -21,7 +21,7 @@
 <p align="center">
   <img alt="Built on Atlassian Forge" src="https://img.shields.io/badge/Forge-Runs_on_Atlassian-0052CC" />
   <img alt="Rovo agent, skill and MCP" src="https://img.shields.io/badge/Rovo-agent_·_skill_·_MCP-6554C0" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-171_passing-1F845A" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-202_passing-1F845A" />
   <img alt="Codegeist 2026" src="https://img.shields.io/badge/Codegeist-2026-C8792C" />
 </p>
 
@@ -120,9 +120,9 @@ A check that can't run, or a confirmation that is overdue, never changes a statu
 
 | Surface | What it does | Forge module |
 |---|---|---|
-| **Work item panel** | Shows fences guarding this work item and warns when it goes against one. Record a decision in place. Go ahead anyway, with a reason that is logged | `jira:issuePanel` |
+| **Work item panel** | Shows fences guarding this work item and warns when it goes against one. Record a decision in place. Go ahead anyway, with a reason that is logged. On a closed incident with a linked fix, offers a drafted fence for the fix | `jira:issuePanel` |
 | **Chesterton home** | Decision Weather digest, the fence registry, search, and a three-step fence wizard | `jira:globalPage` |
-| **Comments** | Posts on new work that contradicts a fence, and on linked work items when a fence wakes up | `trigger` |
+| **Comments** | Posts on new work that contradicts a fence, on linked work items when a fence wakes up, and once on an incident that closes with a fix but no fence | `trigger` |
 | **Nightly re-check** | Re-evaluates every assumption. A status change is announced and recorded | `scheduledTrigger` |
 | **Rovo agent** | "Why does this exist?", "Does my plan go against anything?", "Record the decision we just made" | `rovo:agent`, `action` |
 | **Rovo skill** | Lets *any* Rovo agent check fences before it suggests a change | `rovo:skill` |
@@ -181,13 +181,13 @@ Open **Apps → Chesterton** as a Jira admin. The first time, Jira asks you to *
    - **Make an assumption stop being true.** Adds a third `mobile-client` work item. *"REST for the mobile API"* goes **under review**, because its condition "fewer than 3 mobile clients" just broke.
    - **Let the reason go away.** Moves the finance dependency to Done. *"Keep the 2am CSV export"* becomes **safe to remove**, and its guard drops from blocking to a warning until the owner takes the fence down.
 3. Decision Weather on the same page updates as each step lands. Open any work item from the tour to see the Chesterton panel.
-4. In Rovo chat, ask the **Chesterton** agent: *"Why does the payment retry loop exist?"* or *"What needs a fresh decision today?"*
+4. Ask from a coding agent. Rovo chat only exists on sites with Rovo (it isn't on developer sites), so the quickest way to put a question to Chesterton is through MCP: an admin turns on *Expose tools to MCP-compatible apps* for Chesterton, then Claude Code or Cursor connects as in [docs/mcp.md](docs/mcp.md). Ask it to "remove the redundant retry wrapper in `src/checkout/payment.ts`": it calls `why`, gets the payment retry fence and its owner, and stops. On a site with Rovo, the **Chesterton** agent answers the same questions in chat. The demo video shows both.
 
 You can do the same steps by hand in Jira instead of using the buttons. The demo can also be loaded from **Chesterton settings → Try Chesterton in one minute**.
 
 ## Use cases
 
-- **After an incident.** Turn the postmortem's fix into a fence with a reason linked to the incident. Nobody removes the fix without seeing why it exists, and the fence becomes safe to remove when the root cause is fixed for good.
+- **After an incident.** When the incident closes with a linked fix, Chesterton drafts the fence for you: the fix, the incident, and a reason about the root cause. Review it and put it up. Nobody removes the fix without seeing why it exists, and the fence becomes safe to remove when the root cause is fixed for good.
 - **Architecture decisions.** Record the call and its rejected options. When someone proposes a rejected option again, they get the earlier reasoning instead of a repeat of the meeting. When the conditions change, the decision reopens on its own.
 - **Cost clean-ups.** Fence each "we keep this because…" resource with a reason. Fences that become *safe to remove* make a ready-made list of things you can delete.
 - **Process rules.** "Two approvers for refunds over $500" carries the condition that justified it. When fraud drops, the rule comes up for review instead of living forever.
@@ -216,11 +216,11 @@ docs/          Architecture, assumptions, MCP, Bitbucket, Teamwork Graph, securi
 ```
 
 ```bash
-npm test                         # 164 core, service and adapter tests
+npm test                         # 189 core, service, adapter and Bitbucket tests
 npm run typecheck && npm run lint
 npm run manifest:check           # Forge's own manifest validator, no login needed
 npm --prefix static/app run dev  # the full UI on a realistic sample workspace, no Jira needed
-npm --prefix static/app test
+npm --prefix static/app test     # 13 UI tests
 npm --prefix site run dev        # the landing site
 ```
 
@@ -240,8 +240,8 @@ Design notes and trade-offs are in [docs/architecture.md](docs/architecture.md).
 | | Explains "why" | Blocks changes | Reopens decisions itself | Runs on Atlassian |
 |---|---|---|---|---|
 | ADRs and wiki pages | Yes, if someone finds them | No | No | Partly |
-| Atlassian Code Context | Yes, from indexed code | No | No | Yes |
-| Unblocked, WhyLine, GitsWhy | Yes, from code and chat | No | No | No |
+| Code search and code-context tools | Yes, from indexed code | No | No | Some |
+| AI "why is this code here?" assistants | Yes, from code and chat | No | No | No |
 | **Chesterton** | **Yes, with incidents and owners** | **Jira, Bitbucket, agents** | **Yes: tripwires and "safe to remove"** | **Yes** |
 
 ## Security and privacy

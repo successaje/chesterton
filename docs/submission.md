@@ -32,7 +32,7 @@ Suggested lead: **Best app with Atlassian MCP**. Chesterton is one of few entrie
 
 1. **Inspiration**: the retry loop that was removed twice; "Chesterton's fence".
 2. **What it does**: remember, guard, wake up. Tiered assumptions, Decision Weather, "safe to remove".
-3. **How we built it**: a pure TypeScript core with 168 tests, Forge SQL with a hash-chained history, Custom UI on Atlassian tokens, Rovo agent, skill and MCP, Teamwork Graph persisted queries, and a Bitbucket companion app.
+3. **How we built it**: a pure TypeScript core, 202 tests in all (189 core, service, adapter and Bitbucket, 13 UI), Forge SQL with a hash-chained history, Custom UI on Atlassian tokens, Rovo agent, skill and MCP, Teamwork Graph persisted queries, and a Bitbucket companion app.
 4. **Challenges**: Teamwork Graph only runs as a user, so graph checks refresh on view. Jira and Bitbucket can't share one app, which led to fences as code. Honest assumptions, meaning knowing what *can't* be checked automatically.
 5. **Accomplishments**: plain words become a live check before you save. A pull request can't remove its own fence.
 6. **What's next**: confidence-scored fences derived from incident history, Confluence ADR import, Compass scorecards.
