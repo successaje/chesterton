@@ -40,6 +40,14 @@ describe('Tour', () => {
     expect(screen.getByText(/Moves SHOP-4 to Done/)).toBeTruthy();
   });
 
+  it('lets admins start over, and only admins', () => {
+    const { unmount } = render(<Tour setup={{ isAdmin: true, projects: [], tour }} onChanged={vi.fn()} onRefresh={refresh} onReset={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeTruthy();
+    unmount();
+    render(<Tour setup={{ isAdmin: false, projects: [], tour }} onChanged={vi.fn()} onRefresh={refresh} onReset={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+  });
+
   it('hides once dismissed', () => {
     const { container } = render(<Tour setup={{ isAdmin: true, projects: [], tour: { ...tour, dismissed: true } }} onChanged={vi.fn()} onRefresh={refresh} />);
     expect(container.innerHTML).toBe('');

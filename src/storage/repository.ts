@@ -31,12 +31,23 @@ export interface FenceRepository {
   events(fenceId: string): Promise<FenceEvent[]>;
   /** Most recent events across all fences, newest first. */
   recentEvents(limit: number): Promise<FenceEvent[]>;
+  /**
+   * Deletes fences and their history. Only for sample data: real fences are
+   * retired, never deleted. When no fence is left, keys start again at FENCE-1.
+   */
+  deleteSample(ids: string[]): Promise<void>;
 }
 
 export class InMemoryFenceRepository implements FenceRepository {
   private fences = new Map<string, Fence>();
   private log: FenceEvent[] = [];
   private counter = 0;
+
+  async deleteSample(ids: string[]): Promise<void> {
+    for (const id of ids) this.fences.delete(id);
+    this.log = this.log.filter((e) => !ids.includes(e.fenceId));
+    if (this.fences.size === 0) this.counter = 0;
+  }
 
   async nextKey(): Promise<string> {
     this.counter += 1;

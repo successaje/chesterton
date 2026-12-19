@@ -78,7 +78,7 @@ export function Home({ ctx }: { ctx: Context }) {
       </header>
 
       <main className="home-main">
-        {setup && state.data && (setup.tour || fences.length === 0) && <Tour setup={setup} siteUrl={ctx.siteUrl} onChanged={onTour} onRefresh={loadSetup} />}
+        {setup && state.data && (setup.tour || fences.length === 0) && <Tour setup={setup} siteUrl={ctx.siteUrl} onChanged={onTour} onRefresh={loadSetup} onReset={() => (void loadSetup(), refreshWeather())} />}
 
         <WeatherHero weather={weather} fences={fences} onOpen={setOpenId} onConfirmed={(f) => (replace(f), refreshWeather())} />
 

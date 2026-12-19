@@ -190,6 +190,17 @@ describe('FenceService', () => {
     }
   });
 
+  it('deletes sample fences with their history, and restarts keys once none are left', async () => {
+    const { service } = setup();
+    const a = await service.create(retryInput, 'u');
+    const b = await service.create({ ...retryInput, title: 'Second' }, 'u');
+    expect(await service.deleteSample([a.key, 'FENCE-99'])).toEqual([a.key]);
+    expect((await service.list()).map((f) => f.key)).toEqual([b.key]);
+    await service.deleteSample([b.key]);
+    expect(await service.list()).toEqual([]);
+    expect((await service.create(retryInput, 'u')).key).toBe('FENCE-1');
+  });
+
   it('skips the issue lookup when commits mention no keys', async () => {
     const { service } = setup();
     const trail = await service.explain('x', [{ hash: 'h', message: 'tidy', date: 'd' }], async () => {

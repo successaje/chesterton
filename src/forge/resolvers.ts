@@ -12,7 +12,7 @@ import { needsConsent } from './consent';
 import { getService, getSettings, saveSettings, type Settings } from './context';
 import { seedDemo } from './demo';
 import { onIssueEvent } from './triggers';
-import { getTour, isJiraAdmin, listProjects, runTourStep, saveTour, type TourStep } from './tour';
+import { resetSample, getTour, isJiraAdmin, listProjects, runTourStep, saveTour, type TourStep } from './tour';
 
 /**
  * Backend for the Custom UI. Every resolver returns a tagged result so the
@@ -269,6 +269,16 @@ resolver.define(
     const service = getService();
     const [weather, fences] = await Promise.all([service.weather(), service.list()]);
     return { weather, fences };
+  }),
+);
+
+resolver.define(
+  'resetTour',
+  wrap(async () => {
+    if (!(await isJiraAdmin())) throw new Error(ADMIN_ONLY);
+    const tour = await getTour();
+    if (!tour) throw new Error('There is no sample workspace to remove');
+    return resetSample(tour, (keys) => getService().deleteSample(keys));
   }),
 );
 

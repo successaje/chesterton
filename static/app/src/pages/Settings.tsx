@@ -78,8 +78,25 @@ function SettingRow({ title, detail, checked, onChange }: { title: string; detai
 
 function DemoCard() {
   const [project, setProject] = useState('');
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const existing = useAsync(() => call('setup'));
+  const [removing, setRemoving] = useState(false);
+  const [removed, setRemoved] = useState<string>();
+  const remove = async () => {
+    setRemoving(true);
+    setError(undefined);
+    try {
+      const r = await call('resetTour');
+      setRemoved(`Removed ${r.deletedFences.length} sample fences and ${r.deletedIssues.length} work items.`);
+      existing.setData({ ...existing.data!, tour: null });
+      setResult(undefined);
+    } catch (e) {
+      setError(e instanceof ApiFailure ? e.error.message : 'Could not remove the sample');
+    } finally {
+      setRemoving(false);
+    }
+  };
+  const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<DemoResult>();
   const run = async () => {
     setBusy(true);
@@ -101,9 +118,24 @@ function DemoCard() {
             <Rocket size={18} /> Try Chesterton in one minute
           </h2>
           <span className="subtle">Creates four sample work items in a project you choose and five fences that point at them, so you can watch a fence wake up for real.</span>
+          {removed && <span className="subtle">{removed}</span>}
         </div>
       </div>
-      {!result ? (
+      {existing.data?.tour && !result ? (
+        <div className="row gap-8 wrap">
+          <span className="subtle grow">
+            The sample is loaded in {existing.data.tour.project} ({existing.data.tour.fences.join(', ')}). Removing it deletes its <code>chesterton-demo</code> work items and sample fences, so the tour can start again.
+          </span>
+          <Button variant="danger" loading={removing} onClick={remove}>
+            Remove the sample
+          </Button>
+          {error && (
+            <span className="field-error" role="alert">
+              {error}
+            </span>
+          )}
+        </div>
+      ) : !result ? (
         <div className="row-top gap-8">
           <div className="grow">
             <Field label="Project key" error={error} help="Use a test project. Work items are labelled chesterton-demo.">

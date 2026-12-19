@@ -125,3 +125,37 @@ export async function runTourStep(tour: TourState, step: TourStep): Promise<stri
       return tour.issues.dataTeam!;
   }
 }
+
+/** Work items the sample workspace created: labelled chesterton-demo in the tour's project. */
+async function sampleIssueKeys(project: string): Promise<string[]> {
+  const jql = `project = "${project}" AND labels = chesterton-demo ORDER BY created ASC`;
+  const res = await api.asUser().requestJira(route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=100`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) throw new Error(`Could not find the sample work items (${res.status})`);
+  const data = (await res.json()) as { issues?: Array<{ key: string }> };
+  return (data.issues ?? []).map((i) => i.key);
+}
+
+export interface ResetResult {
+  deletedIssues: string[];
+  deletedFences: string[];
+}
+
+/**
+ * Start over: deletes the sample work items (only those labelled
+ * chesterton-demo) as the signed-in admin, then the sample fences and the
+ * tour itself. Other work items and fences are left alone.
+ */
+export async function resetSample(tour: TourState, deleteFences: (keys: string[]) => Promise<string[]>): Promise<ResetResult> {
+  const keys = await sampleIssueKeys(tour.project);
+  const deletedIssues: string[] = [];
+  for (const key of keys) {
+    const res = await api.asUser().requestJira(route`/rest/api/3/issue/${key}`, { method: 'DELETE' });
+    if (res.ok || res.status === 404) deletedIssues.push(key);
+    else throw new Error(`Could not delete ${key} (${res.status}). Deleted so far: ${deletedIssues.join(', ') || 'none'}`);
+  }
+  const deletedFences = await deleteFences(tour.fences);
+  await kvs.delete(TOUR_KEY);
+  return { deletedIssues, deletedFences };
+}

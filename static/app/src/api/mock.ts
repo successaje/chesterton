@@ -353,6 +353,14 @@ const handlers: Handlers = {
     await refreshAll();
     return { weather: forecast(fences, new Date()), fences };
   },
+  async resetTour() {
+    if (!tour) throw new Error('There is no sample workspace to remove');
+    await delay(800);
+    const deletedFences = tour.fences;
+    fences = fences.filter((f) => !deletedFences.includes(f.key));
+    tour = null;
+    return { deletedIssues: ['SHOP-1', 'SHOP-2', 'SHOP-3', 'SHOP-4'], deletedFences };
+  },
   async dismissTour() {
     tour = tour ? { ...tour, dismissed: true } : null;
     return tour;

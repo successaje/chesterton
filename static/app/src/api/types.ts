@@ -99,6 +99,7 @@ export interface Api {
   tourStep: [{ step: TourStep }, TourState];
   dismissTour: [Record<string, never>, TourState | null];
   tourRecheck: [Record<string, never>, Api['overview'][1]];
+  resetTour: [Record<string, never>, { deletedIssues: string[]; deletedFences: string[] }];
 }
 
 export type ApiName = keyof Api;

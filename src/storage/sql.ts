@@ -85,6 +85,15 @@ function toEvent(row: Row): FenceEvent {
 const MAX_RETRIES = 5;
 
 export class SqlFenceRepository implements FenceRepository {
+  async deleteSample(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const marks = ids.map(() => '?').join(',');
+    await sql.prepare(`DELETE FROM fence_events WHERE fence_id IN (${marks})`).bindParams(...ids).execute();
+    await sql.prepare(`DELETE FROM fences WHERE id IN (${marks})`).bindParams(...ids).execute();
+    const { rows } = await sql.prepare<{ n: number }>('SELECT COUNT(*) AS n FROM fences').execute();
+    if (Number(rows[0]?.n ?? 0) === 0) await sql.prepare('UPDATE counters SET value = 0 WHERE name = ?').bindParams('fence').execute();
+  }
+
   async nextKey(): Promise<string> {
     // Optimistic increment: retry if another invocation got there first.
     for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {

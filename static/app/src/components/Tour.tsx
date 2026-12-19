@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Check, ExternalLink, Eye, FolderPlus, RefreshCw, Rocket, Sparkles, Unlock, X } from 'lucide-react';
+import { ArrowRight, Check, ExternalLink, Eye, FolderPlus, RefreshCw, Rocket, RotateCcw, Sparkles, Unlock, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ApiFailure, call, openIssue, openJiraPage } from '../api/client';
 import type { SetupInfo, TourState, TourStep } from '../api/types';
 import { Post } from '../illustrations/Post';
-import { Button } from './ui';
+import { Button, Dialog } from './ui';
 
 /**
  * First run. On an empty site an admin can load the sample workspace in one
@@ -41,13 +41,15 @@ interface TourProps {
   onChanged: (tour: TourState | null) => void;
   /** Look again for projects (after the admin creates one in Jira). */
   onRefresh: () => Promise<void>;
+  /** After Start over: the sample is gone, so reload everything. */
+  onReset?: () => void;
 }
 
-export function Tour({ setup, siteUrl, onChanged, onRefresh }: TourProps) {
+export function Tour({ setup, siteUrl, onChanged, onRefresh, onReset }: TourProps) {
   const tour = setup.tour;
   if (tour?.dismissed) return null;
   if (!tour) return setup.isAdmin ? <SampleWorkspace projects={setup.projects} siteUrl={siteUrl} onLoaded={onChanged} onRefresh={onRefresh} /> : null;
-  return <TourSteps tour={tour} siteUrl={siteUrl} onChanged={onChanged} />;
+  return <TourSteps tour={tour} siteUrl={siteUrl} isAdmin={setup.isAdmin} onChanged={onChanged} onReset={onReset} />;
 }
 
 function message(e: unknown, fallback: string) {
@@ -143,7 +145,20 @@ function SampleWorkspace({ projects, siteUrl, onLoaded, onRefresh }: { projects:
   );
 }
 
-function TourSteps({ tour, siteUrl, onChanged }: { tour: TourState; siteUrl?: string; onChanged: (t: TourState | null) => void }) {
+function TourSteps({
+  tour,
+  siteUrl,
+  isAdmin,
+  onChanged,
+  onReset,
+}: {
+  tour: TourState;
+  siteUrl?: string;
+  isAdmin: boolean;
+  onChanged: (t: TourState | null) => void;
+  onReset?: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<TourStep>();
   const [error, setError] = useState<string>();
   const next = STEPS.find((s) => !tour.steps[s.step]);
@@ -169,7 +184,14 @@ function TourSteps({ tour, siteUrl, onChanged }: { tour: TourState; siteUrl?: st
       <div className="stack gap-12 grow">
         <div className="spread">
           <h2 className="h3">{next ? 'Now change Jira and watch' : 'That is Chesterton'}</h2>
-          <Button variant="subtle" size="sm" iconOnly aria-label="Hide the tour" icon={<X />} onClick={dismiss} />
+          <div className="row gap-4">
+            {isAdmin && onReset && (
+              <Button variant="subtle" size="sm" icon={<RotateCcw />} onClick={() => setConfirming(true)}>
+                Start over
+              </Button>
+            )}
+            <Button variant="subtle" size="sm" iconOnly aria-label="Hide the tour" icon={<X />} onClick={dismiss} />
+          </div>
         </div>
         <ol className="tour-steps">
           {STEPS.map(({ step, title, does, expect, icon: Icon }) => {
@@ -210,6 +232,55 @@ function TourSteps({ tour, siteUrl, onChanged }: { tour: TourState; siteUrl?: st
         )}
         {!next && <span className="subtle">The weather below has changed, and Chesterton commented on the work items involved. Now put up your own fence, or ask the Chesterton agent in Rovo why a fence exists.</span>}
       </div>
+      {onReset && <StartOver open={confirming} tour={tour} onClose={() => setConfirming(false)} onDone={onReset} />}
     </motion.section>
+  );
+}
+
+function StartOver({ open, tour, onClose, onDone }: { open: boolean; tour: TourState; onClose: () => void; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const submit = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await call('resetTour');
+      onClose();
+      onDone();
+    } catch (e) {
+      setError(message(e, 'Could not remove the sample workspace'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Start the tour over?"
+      subtitle="Removes the sample so you can run the tour again from the beginning."
+      footer={
+        <>
+          <Button variant="subtle" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="danger" loading={busy} onClick={submit}>
+            Delete the sample
+          </Button>
+        </>
+      }
+    >
+      <div className="stack gap-8">
+        <span>
+          This permanently deletes the work items labelled <code>chesterton-demo</code> in {tour.project}, and the sample fences {tour.fences.join(', ')} with their
+          history. Nothing else is touched.
+        </span>
+        {error && (
+          <span className="field-error" role="alert">
+            {error}
+          </span>
+        )}
+      </div>
+    </Dialog>
   );
 }

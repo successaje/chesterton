@@ -198,6 +198,13 @@ export class FenceService {
   }
 
   /** Takes a fence down on purpose. */
+  /** Removes sample fences (by key) and their history. See FenceRepository.deleteSample. */
+  async deleteSample(keys: string[]): Promise<string[]> {
+    const fences = (await Promise.all(keys.map((k) => this.repo.getByKey(k)))).filter((f): f is Fence => f !== null);
+    await this.repo.deleteSample(fences.map((f) => f.id));
+    return fences.map((f) => f.key);
+  }
+
   async retire(idOrKey: string, actorAccountId: string, reason: string): Promise<Fence> {
     if (!reason.trim()) throw new ValidationFailed([{ field: 'reason', message: 'Say why the fence is coming down' }]);
     return this.setTerminal(await this.get(idOrKey), 'retired', actorAccountId, { reason: reason.trim() });
