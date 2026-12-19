@@ -1,5 +1,7 @@
 # Demo video script (4:40)
 
+**The produced video lives in [`video/`](../video/README.md)**, with its voiceover script in [`video/VOICEOVER.md`](../video/VOICEOVER.md). The script below is for recording a live screen walkthrough instead.
+
 The Codegeist rules ask for a video **under 5 minutes** on YouTube. This script runs about 4:40. Record at 1440p on chesterton-judge with the production app. Before each take, click **Start over** on the tour, then **Load the sample workspace**, so every key and comment is fresh. Work item keys below are placeholders: the tour shows the real ones.
 
 | Time | Show | Say |

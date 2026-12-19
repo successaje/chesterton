@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['node_modules', 'dist', 'coverage', 'static', 'site', '.forge'] },
+  { ignores: ['node_modules', 'dist', 'coverage', 'static', 'site', 'video', '.forge'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

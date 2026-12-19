@@ -28,6 +28,8 @@ const world = {
   } as Record<string, 'new' | 'indeterminate' | 'done'>,
   counts: {
     'project = MOB AND labels = mobile-client': 3,
+    // A new fence's check in the preview: two mobile clients today, so it holds.
+    'project = MOB': 2,
     'project = SHOP AND type = Incident AND created >= -90d AND text ~ "payment"': 1,
   } as Record<string, number>,
   users: { 'acc-priya': true, 'acc-sam': true, 'acc-lee': false } as Record<string, boolean>,
