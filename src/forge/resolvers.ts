@@ -11,6 +11,7 @@ import { ensureMigrated } from '../storage/sql';
 import { needsConsent } from './consent';
 import { getService, getSettings, saveSettings, type Settings } from './context';
 import { seedDemo } from './demo';
+import { onIssueEvent } from './triggers';
 import { getTour, isJiraAdmin, listProjects, runTourStep, saveTour, type TourStep } from './tour';
 
 /**
@@ -227,6 +228,15 @@ resolver.define(
 
 const TOUR_STEPS: TourStep[] = ['contradiction', 'wakeUp', 'clear'];
 
+/** Jira search catches up with new work items within seconds; wait for it (at most ~10s). */
+async function searchSees(jql: string, atLeast: number): Promise<void> {
+  const facts = jiraFacts();
+  for (let i = 0; i < 10; i++) {
+    if ((await facts.countIssues(jql)) >= atLeast) return;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
 resolver.define(
   'tourStep',
   wrap(async (p: { step: TourStep }) => {
@@ -235,6 +245,10 @@ resolver.define(
     if (!tour) throw new Error('Load the sample workspace first');
     if (tour.steps[p.step]) return tour;
     const issueKey = await runTourStep(tour, p.step);
+    // Jira doesn't send the app events for changes the app made (the trigger
+    // ignores self-generated events), so handle this one here, as the trigger would.
+    if (p.step === 'wakeUp') await searchSees(`project = ${tour.project} AND labels = mobile-client`, 3);
+    await onIssueEvent({ eventType: p.step === 'clear' ? 'avi:jira:updated:issue' : 'avi:jira:created:issue', issue: { key: issueKey } });
     return saveTour({ ...tour, steps: { ...tour.steps, [p.step]: issueKey } });
   }),
 );
