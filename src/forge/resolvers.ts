@@ -8,6 +8,7 @@ import { graphAvailable, graphRowCount } from '../adapters/graph';
 import { getWorkItemText, jiraFacts, listProjectKeys, lookupIssues } from '../adapters/jira';
 import { GRAPH_QUERIES } from '../graph/queries';
 import { ensureMigrated } from '../storage/sql';
+import { needsConsent } from './consent';
 import { getService, getSettings, saveSettings, type Settings } from './context';
 import { seedDemo } from './demo';
 import { createDemoProject, getTour, isJiraAdmin, listProjects, runTourStep, saveTour, type TourStep } from './tour';
@@ -35,6 +36,9 @@ function wrap<P, T>(fn: Handler<P, T>) {
       await ensureMigrated();
       return { ok: true, data: await fn(payload ?? ({} as P), context) };
     } catch (error) {
+      // Forge needs the person to allow access before the app can act as them.
+      // Rethrow so the platform shows its "Allow access" prompt, then retries.
+      if (needsConsent(error)) throw error;
       if (error instanceof ValidationFailed) {
         return {
           ok: false,

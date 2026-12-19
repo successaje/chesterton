@@ -5,6 +5,7 @@ import { parseGitLog } from '../core/gitlog';
 import type { Fence, FenceStatus } from '../core/types';
 import { jiraFacts, listProjectKeys, lookupIssues } from '../adapters/jira';
 import { ensureMigrated } from '../storage/sql';
+import { needsConsent } from './consent';
 import { getService } from './context';
 
 /**
@@ -74,6 +75,7 @@ async function run<T>(fn: () => Promise<T>): Promise<T | { error: string; fields
     await ensureMigrated();
     return await fn();
   } catch (error) {
+    if (needsConsent(error)) throw error;
     if (error instanceof ValidationFailed) {
       return { error: 'The decision could not be recorded', fields: Object.fromEntries(error.errors.map((e) => [e.field, e.message])) };
     }
