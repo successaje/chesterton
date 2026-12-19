@@ -175,7 +175,7 @@ if (startEmpty) {
   world.issues['OPS-77'] = 'indeterminate';
 }
 
-let settings: Settings = { commentOnContradiction: true, commentOnStatusChange: true, contradictionThreshold: 0.6 };
+let settings: Settings = { commentOnContradiction: true, commentOnStatusChange: true, contradictionThreshold: 0.6, suggestFromIncidents: true };
 let ready: Promise<void> | undefined;
 
 async function refreshAll(): Promise<void> {

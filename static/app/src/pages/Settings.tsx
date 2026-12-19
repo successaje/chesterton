@@ -43,6 +43,7 @@ export function Settings({ ctx }: { ctx: Context }) {
           <>
             <SettingRow title="Warn on new work items" detail="When a new work item looks like it goes against a fence, Chesterton comments with the decision and its reason." checked={s.commentOnContradiction} onChange={(v) => save({ commentOnContradiction: v })} />
             <SettingRow title="Announce when a fence wakes up" detail="When a fence goes under review or becomes safe to remove, Chesterton comments on the work items linked to it." checked={s.commentOnStatusChange} onChange={(v) => save({ commentOnStatusChange: v })} />
+            <SettingRow title="Offer fences for closed incidents" detail="When an incident is closed with a linked fix, Chesterton comments once and drafts a fence for the fix in its panel. Nothing is created until someone reviews it." checked={s.suggestFromIncidents} onChange={(v) => save({ suggestFromIncidents: v })} />
             <div className="stack gap-8">
               <div className="spread">
                 <span className="h4 row gap-4">

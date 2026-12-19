@@ -32,7 +32,12 @@ export async function getSettings(): Promise<Settings> {
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
-  const next = { ...(await getSettings()), ...patch };
+  // Only known settings, with the type each one has by default.
+  const clean: Partial<Record<keyof Settings, unknown>> = {};
+  for (const key of Object.keys(DEFAULT_SETTINGS) as Array<keyof Settings>) {
+    if (key in patch && typeof patch[key] === typeof DEFAULT_SETTINGS[key]) clean[key] = patch[key];
+  }
+  const next = { ...(await getSettings()), ...(clean as Partial<Settings>) };
   next.contradictionThreshold = Math.min(1, Math.max(0.3, Number(next.contradictionThreshold) || DEFAULT_SETTINGS.contradictionThreshold));
   await kvs.set(SETTINGS_KEY, next);
   return next;

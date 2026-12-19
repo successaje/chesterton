@@ -30,6 +30,7 @@ export interface Settings {
   commentOnContradiction: boolean;
   commentOnStatusChange: boolean;
   contradictionThreshold: number;
+  suggestFromIncidents: boolean;
 }
 
 export interface WorkItem {
