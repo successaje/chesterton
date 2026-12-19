@@ -175,7 +175,7 @@ function TourSteps({ tour, siteUrl, onChanged }: { tour: TourState; siteUrl?: st
             {error}
           </span>
         )}
-        {!next && <span className="subtle">The weather above has changed, and Chesterton commented on the work items involved. Now put up your own fence, or ask the Chesterton agent in Rovo why a fence exists.</span>}
+        {!next && <span className="subtle">The weather below has changed, and Chesterton commented on the work items involved. Now put up your own fence, or ask the Chesterton agent in Rovo why a fence exists.</span>}
       </div>
     </motion.section>
   );

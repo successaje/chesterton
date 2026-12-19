@@ -76,7 +76,7 @@ export function Home({ ctx }: { ctx: Context }) {
       </header>
 
       <main className="home-main">
-        {setup && <Tour setup={setup} siteUrl={ctx.siteUrl} onChanged={onTour} />}
+        {setup && state.data && (setup.tour || fences.length === 0) && <Tour setup={setup} siteUrl={ctx.siteUrl} onChanged={onTour} />}
 
         <WeatherHero weather={weather} fences={fences} onOpen={setOpenId} onConfirmed={(f) => (replace(f), refreshWeather())} />
 
@@ -107,7 +107,7 @@ export function Home({ ctx }: { ctx: Context }) {
               ))}
             </div>
           ) : visible.length === 0 ? (
-            <EmptyRegistry hasAny={fences.length > 0} query={query} onCreate={() => setWizard({})} tourShown={!!setup?.isAdmin && !setup.tour} />
+            <EmptyRegistry hasAny={fences.length > 0} query={query} onCreate={() => setWizard({})} tourShown={!!setup?.isAdmin && !setup.tour && fences.length === 0} />
           ) : (
             <motion.div layout className="grid">
               <AnimatePresence mode="popLayout">
