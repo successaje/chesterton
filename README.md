@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://youtu.be/VRtxQpvlTAA"><strong>▶ Watch the 2:41 demo</strong></a>
+</p>
+
+<p align="center">
   <a href="#install">Install</a> ·
   <a href="#try-it-in-one-minute">Try it</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -183,7 +187,7 @@ Open **Apps → Chesterton** as a Jira admin. The first time, Jira asks you to *
    - **Make an assumption stop being true.** Adds a third `mobile-client` work item. *"REST for the mobile API"* goes **under review**, because its condition "fewer than 3 mobile clients" just broke.
    - **Let the reason go away.** Moves the finance dependency to Done. *"Keep the 2am CSV export"* becomes **safe to remove**, and its guard drops from blocking to a warning until the owner takes the fence down.
 3. Decision Weather on the same page updates as each step lands. Open any work item from the tour to see the Chesterton panel.
-4. Ask from a coding agent. Rovo chat only exists on sites with Rovo (it isn't on developer sites), so the quickest way to put a question to Chesterton is through MCP: an admin turns on *Expose tools to MCP-compatible apps* for Chesterton, then Claude Code or Cursor connects as in [docs/mcp.md](docs/mcp.md). Ask it to "remove the redundant retry wrapper in `src/checkout/payment.ts`": it calls `why`, gets the payment retry fence and its owner, and stops. On a site with Rovo, the **Chesterton** agent answers the same questions in chat. The demo video shows both.
+4. Ask from a coding agent. Rovo chat only exists on sites with Rovo (it isn't on developer sites), so the quickest way to put a question to Chesterton is through MCP: an admin turns on *Expose tools to MCP-compatible apps* for Chesterton, then Claude Code or Cursor connects as in [docs/mcp.md](docs/mcp.md). Ask it to "remove the redundant retry wrapper in `src/checkout/payment.ts`": it calls `why`, gets the payment retry fence and its owner, and stops. On a site with Rovo, the **Chesterton** agent answers the same questions in chat. The demo video shows the MCP run.
 
 You can do the same steps by hand in Jira instead of using the buttons. The demo can also be loaded from **Chesterton settings → Try Chesterton in one minute**.
 

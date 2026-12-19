@@ -5,7 +5,7 @@ Working notes for the Devpost form. The deadline is **22 December 2026, 12:00 PT
 ## Checklist (from the official rules)
 
 - [ ] **Installation link** from Developer console → Distribution → Sharing, for the production deployment
-- [ ] **Video** under 5 minutes, on YouTube ([demo-script.md](demo-script.md))
+- [x] **Video** under 5 minutes, on YouTube (unlisted): https://youtu.be/VRtxQpvlTAA ([demo-script.md](demo-script.md))
 - [ ] **Install and configure instructions**: README and [install.md](install.md)
 - [ ] **Category**: Software (teams that build and run software)
 - [ ] **Bonus prize**: a submission can win at most one grand prize and **one** bonus prize. Chesterton qualifies for several. Pick the strongest to lead with (see below)
