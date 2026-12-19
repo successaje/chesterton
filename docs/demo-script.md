@@ -16,7 +16,7 @@ The Codegeist rules ask for a video **under 5 minutes** on YouTube. This script 
 | 2:40 | The CSV export fence. Move OPS-77 to Done. It becomes **safe to remove** | "The other way round: the 2am export existed for finance. Finance moved off it. The reason is gone, so Chesterton says the fence can come down, and its guard stops blocking." |
 | 3:05 | Rovo chat: "Why does the payment retry loop exist?" | "Anyone can ask the Chesterton agent why something exists. It answers with the incident, the fence and who owns it." |
 | 3:25 | Claude Code in a terminal: "simplify payment.ts" → `chesterton-check-diff` → STOP | "The same tools are on MCP. Here a coding agent tries to simplify the checkout, checks its diff, and stops: it learns the loop is an incident fix." |
-| 3:50 | Bitbucket pull request with the merge check blocked | "In Bitbucket, the merge check reads the fences from the target branch and blocks the change, with the reason and how to override." |
+| 3:50 | Bitbucket pull request with the merge check blocked | "In Bitbucket, the merge check reads the fences from the target branch and flags the change as blocked, with the reason and how to override." |
 | 4:10 | Fence history with "Tamper-evident trail intact" | "Every confirmation, override and status change is on a hash-chained timeline." |
 | 4:20 | Home in dark mode, then the logo | "Chesterton: every fence has a reason. Runs on Atlassian, on Forge, Rovo and the Teamwork Graph." |
 
@@ -26,5 +26,5 @@ The Codegeist rules ask for a video **under 5 minutes** on YouTube. This script 
 - [ ] Browser zoom at 110%, notifications off
 - [ ] Jira in light mode for the main flow, dark mode for the closing shot
 - [ ] Claude Code connected to the Chesterton MCP endpoint, with `skills/chesterton/SKILL.md` installed
-- [ ] Bitbucket repository with `.chesterton/fences.json` committed and the merge check set to Required
+- [ ] Bitbucket repository with `.chesterton/fences.json` committed and the merge check on `main` (Required needs Premium; on Free it shows as a recommended check, which is fine for the video)
 - [ ] Captions on, and the upload set to **Public** or **Unlisted** on YouTube

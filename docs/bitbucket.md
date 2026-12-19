@@ -47,6 +47,8 @@ The block becomes a warning and the reason is shown in the check result. A reaso
 
 3. **Turn it on.** A workspace admin enables **Custom merge checks** in workspace settings, then turns on **Chesterton fences** for the repository, project or workspace, with a branch pattern (for example `main`). Make it **Required** to enforce blocks.
 
+   > **Plans.** On Bitbucket **Free** you can add the check to a single repository, and it runs on every pull request as a *recommended* check: it shows the block and the reason, but doesn't stop the merge. Making it **Required**, and adding it at the project or workspace level, needs **Premium**. This was checked on a live Free workspace, `chesterton-demo/shop`, in December 2026.
+
 ## Example result
 
 > ✖ Chesterton: Removing "withRetry" in src/checkout/payment.ts breaks FENCE-1 "Keep the payment retry loop". Why it exists: INC-231: a single failed call to the payment provider dropped 4% of orders. To go ahead, ask the owner or add "chesterton-override: FENCE-1 <reason>" to the description.
