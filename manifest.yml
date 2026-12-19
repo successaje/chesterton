@@ -4,6 +4,15 @@ app:
   id: ari:cloud:ecosystem::app/cbd577dc-093b-4520-9adf-13c88e3c3428
   runtime:
     name: nodejs24.x
+  # Required for rovo:skill and rovo:mcp from 5 Jan 2027.
+  rovo:
+    tag: fences
+    description: Decisions with reasons. Ask why code exists, or whether a change goes against one.
+    keywords:
+      - decisions
+      - adr
+      - incidents
+      - guardrails
 
 modules:
   jira:issuePanel:

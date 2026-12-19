@@ -30,7 +30,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@forge/cli": "^16.1.0",
+    "@forge/cli": "^16.2.0",
+    "@forge/manifest": "^13.11.0",
     "@types/node": "^22.20.8",
     "@types/picomatch": "^4.0.3",
     "@vitest/coverage-v8": "^5.1.2",
@@ -40,7 +41,7 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2",
-    "@forge/manifest": "^13.10.0"
+    "yaml": "^2.9.1"
   },
   "license": "MIT",
   "packageManager": "npm@11.3.0"
