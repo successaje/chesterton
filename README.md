@@ -136,7 +136,7 @@ Everything runs on Atlassian: Forge functions, Forge SQL and Forge KVS. Chestert
 
 > You need an Atlassian Cloud site where you can install apps (a free [developer site](https://go.atlassian.com/cloud-dev) works) and Node.js 22.23+ or 24.22+.
 
-**Judges and testers:** use the installation link on the Devpost page. It installs the deployed app onto your site in two clicks. Then jump to [Try it in one minute](#try-it-in-one-minute).
+**Judges and testers:** use the installation link on the Devpost page. It installs the deployed app onto your site in two clicks. Then open **Apps → Chesterton** and follow the guided tour: see [Try it in one minute](#try-it-in-one-minute).
 
 **From source:**
 
@@ -173,11 +173,17 @@ Full details: [docs/install.md](docs/install.md).
 
 ## Try it in one minute
 
-1. Go to **Chesterton settings → Try Chesterton in one minute**, enter a test project key (for example `SHOP`) and click **Create demo**. Chesterton creates four sample work items and five fences that point at them.
-2. Create a work item called **"Move user sessions to MongoDB"**. Within seconds Chesterton comments: *this may go against "Postgres is the only store for order data", which considered and rejected MongoDB.*
-3. Add the label `mobile-client` to one more work item. **"REST for the mobile API"** goes *under review*, because its condition "fewer than 3 mobile clients" just broke.
-4. Move the "Finance reconciliation depends on the 2am CSV export" work item to **Done**. **"Keep the 2am CSV export"** becomes *safe to remove*, and its guard stops blocking changes.
-5. In Rovo chat, ask the **Chesterton** agent: *"Why does the payment retry loop exist?"* or *"What needs a fresh decision today?"*
+Open **Apps → Chesterton** as a Jira admin. On a site with no fences, Chesterton offers a guided tour:
+
+1. Click **Load the sample workspace**. Pick a project, or let Chesterton create a small demo project if the site has none. It adds four sample work items (labelled `chesterton-demo`) and five fences that point at them.
+2. The tour then has three **Do it** buttons. Each makes a real change in Jira and says what to expect:
+   - **Propose something we already ruled out.** Creates *"Move user sessions to MongoDB"*. Within seconds Chesterton comments that this may go against *"Postgres is the only store for order data"*, which considered and rejected MongoDB.
+   - **Make an assumption stop being true.** Adds a third `mobile-client` work item. *"REST for the mobile API"* goes **under review**, because its condition "fewer than 3 mobile clients" just broke.
+   - **Let the reason go away.** Moves the finance dependency to Done. *"Keep the 2am CSV export"* becomes **safe to remove**, and its guard stops blocking changes.
+3. Decision Weather on the same page updates as each step lands. Open any work item from the tour to see the Chesterton panel.
+4. In Rovo chat, ask the **Chesterton** agent: *"Why does the payment retry loop exist?"* or *"What needs a fresh decision today?"*
+
+You can do the same steps by hand in Jira instead of using the buttons. The demo can also be loaded from **Chesterton settings → Try Chesterton in one minute**.
 
 ## Use cases
 

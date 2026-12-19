@@ -1,6 +1,6 @@
 # Demo video script (4:30)
 
-The Codegeist rules ask for a video **under 5 minutes** on YouTube. This script runs about 4:30. Record at 1440p in Jira with the demo data loaded (Chesterton settings → Try Chesterton in one minute).
+The Codegeist rules ask for a video **under 5 minutes** on YouTube. This script runs about 4:30. Record at 1440p in Jira on a clean site, so the guided tour (Load the sample workspace, then the three Do it buttons) can be shown live.
 
 | Time | Show | Say |
 |---|---|---|
