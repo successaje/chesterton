@@ -57,7 +57,8 @@ export function Home({ ctx }: { ctx: Context }) {
   const onTour = (tour: TourState | null) => {
     setSetup((prev) => (prev ? { ...prev, tour } : prev));
     refreshWeather();
-    for (const ms of [2500, 6000, 12000]) setTimeout(refreshWeather, ms);
+    const recheck = () => void call('tourRecheck').then(state.setData, () => undefined);
+    for (const ms of [4000, 10000, 20000]) setTimeout(recheck, ms);
   };
 
   return (

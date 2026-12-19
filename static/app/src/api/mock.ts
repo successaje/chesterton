@@ -349,6 +349,10 @@ const handlers: Handlers = {
     tour = { ...tour, steps: { ...tour.steps, [p.step]: touched } };
     return tour;
   },
+  async tourRecheck() {
+    await refreshAll();
+    return { weather: forecast(fences, new Date()), fences };
+  },
   async dismissTour() {
     tour = tour ? { ...tour, dismissed: true } : null;
     return tour;

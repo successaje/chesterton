@@ -228,10 +228,10 @@ resolver.define(
 
 const TOUR_STEPS: TourStep[] = ['contradiction', 'wakeUp', 'clear'];
 
-/** Jira search catches up with new work items within seconds; wait for it (at most ~10s). */
-async function searchSees(jql: string, atLeast: number): Promise<void> {
+/** Jira search catches up with new work items within seconds; wait a little for it. */
+async function searchSees(jql: string, atLeast: number, seconds: number): Promise<void> {
   const facts = jiraFacts();
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < seconds; i++) {
     if ((await facts.countIssues(jql)) >= atLeast) return;
     await new Promise((r) => setTimeout(r, 1000));
   }
@@ -247,9 +247,28 @@ resolver.define(
     const issueKey = await runTourStep(tour, p.step);
     // Jira doesn't send the app events for changes the app made (the trigger
     // ignores self-generated events), so handle this one here, as the trigger would.
-    if (p.step === 'wakeUp') await searchSees(`project = ${tour.project} AND labels = mobile-client`, 3);
+    if (p.step === 'wakeUp') await searchSees(`project = ${tour.project} AND labels = mobile-client`, 3, 5);
     await onIssueEvent({ eventType: p.step === 'clear' ? 'avi:jira:updated:issue' : 'avi:jira:created:issue', issue: { key: issueKey } });
     return saveTour({ ...tour, steps: { ...tour.steps, [p.step]: issueKey } });
+  }),
+);
+
+/**
+ * After a tour step, the page asks again a few times. Jira search can take a
+ * while to see a new work item, so re-check the fences that step affects
+ * (as an update, so nothing comments twice), then return the fresh overview.
+ */
+resolver.define(
+  'tourRecheck',
+  wrap(async () => {
+    const tour = await getTour();
+    for (const step of TOUR_STEPS) {
+      const issueKey = tour?.steps[step];
+      if (issueKey && step !== 'contradiction') await onIssueEvent({ eventType: 'avi:jira:updated:issue', issue: { key: issueKey } });
+    }
+    const service = getService();
+    const [weather, fences] = await Promise.all([service.weather(), service.list()]);
+    return { weather, fences };
   }),
 );
 

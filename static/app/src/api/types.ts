@@ -98,6 +98,7 @@ export interface Api {
   setup: [Record<string, never>, SetupInfo];
   tourStep: [{ step: TourStep }, TourState];
   dismissTour: [Record<string, never>, TourState | null];
+  tourRecheck: [Record<string, never>, Api['overview'][1]];
 }
 
 export type ApiName = keyof Api;
