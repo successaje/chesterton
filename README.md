@@ -173,7 +173,7 @@ Full details: [docs/install.md](docs/install.md).
 
 ## Try it in one minute
 
-Open **Apps → Chesterton** as a Jira admin. On a site with no fences, Chesterton offers a guided tour:
+Open **Apps → Chesterton** as a Jira admin. The first time, Jira asks you to **Allow access** so Chesterton can read and update work items as you; accept it once. On a site with no fences, Chesterton then offers a guided tour:
 
 1. Click **Load the sample workspace**. Pick a project. On a brand-new site with no projects, Chesterton links you to Jira to create one first (any software space works; Jira now calls projects spaces). It adds four sample work items (labelled `chesterton-demo`) and five fences that point at them.
 2. The tour then has three **Do it** buttons. Each makes a real change in Jira and says what to expect:
