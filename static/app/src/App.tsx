@@ -1,6 +1,7 @@
 import { MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { getContext, type Context } from './api/client';
+import { closePanelModal, getContext, type Context } from './api/client';
+import { FenceWizard } from './components/FenceWizard';
 import { ToastProvider } from './components/ui';
 import { Home } from './pages/Home';
 import { IssuePanel } from './pages/IssuePanel';
@@ -16,7 +17,7 @@ export function App() {
     getContext()
       .then((c) => {
         setCtx(c);
-        document.body.classList.toggle('panel', c.moduleKey === 'chesterton-issue-panel');
+        document.body.classList.toggle('panel', c.moduleKey === 'chesterton-issue-panel' && !c.modal);
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
@@ -37,7 +38,17 @@ export function App() {
   return (
     <MotionConfig reducedMotion={still ? 'always' : 'user'}>
       <ToastProvider>
-        {ctx.moduleKey === 'chesterton-issue-panel' ? (
+        {ctx.modal?.kind === 'wizard' ? (
+          <FenceWizard
+            open
+            inline
+            fence={ctx.modal.fence}
+            draft={ctx.modal.draft}
+            issueKey={ctx.issueKey}
+            onClose={() => void closePanelModal()}
+            onSaved={() => void closePanelModal({ saved: true })}
+          />
+        ) : ctx.moduleKey === 'chesterton-issue-panel' ? (
           <IssuePanel ctx={ctx} />
         ) : ctx.moduleKey === 'chesterton-settings' ? (
           <Settings ctx={ctx} />

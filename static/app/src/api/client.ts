@@ -1,4 +1,4 @@
-import type { Api, ApiError, ApiName, Result } from './types';
+import type { Api, ApiError, ApiName, Fence, FenceDraft, Result } from './types';
 
 /** Thrown for resolver errors, carrying field-level validation messages. */
 export class ApiFailure extends Error {
@@ -16,7 +16,30 @@ export interface Context {
   colorMode?: 'light' | 'dark';
   /** The app's UUID, for the MCP endpoint. */
   appId?: string;
+  /** Set when this frame is a Jira modal the work item panel opened. */
+  modal?: PanelModal;
   mock: boolean;
+}
+
+/**
+ * What the work item panel opens in a Jira modal. Jira sizes the panel's frame
+ * to its content, so a dialog drawn inside the panel gets squeezed; a modal
+ * gets the whole screen.
+ */
+export type PanelModal = { kind: 'wizard'; fence?: Fence; draft?: FenceDraft };
+
+/** Opens a Jira modal on Forge. Returns false in the local preview, where the caller shows its own dialog. */
+export async function openPanelModal(modal: PanelModal, title: string, onClose: (payload?: { saved?: boolean }) => void): Promise<boolean> {
+  if (!inForge()) return false;
+  const { Modal } = await import('@forge/bridge');
+  await new Modal({ size: 'large', title, context: modal, onClose }).open();
+  return true;
+}
+
+/** Closes the Jira modal this frame is in, telling the panel what happened. */
+export async function closePanelModal(payload?: { saved?: boolean }): Promise<void> {
+  const { view } = await import('@forge/bridge');
+  await view.close(payload);
 }
 
 /** True inside a Forge Custom UI iframe. */
@@ -58,12 +81,13 @@ export async function getContext(): Promise<Context> {
     siteUrl?: string;
     localId?: string;
     theme?: { colorMode?: 'light' | 'dark' };
-    extension?: { issue?: { key?: string } };
+    extension?: { issue?: { key?: string }; modal?: PanelModal };
   };
   return {
     moduleKey: ctx.moduleKey,
     accountId: ctx.accountId,
     issueKey: ctx.extension?.issue?.key,
+    modal: ctx.extension?.modal,
     siteUrl: ctx.siteUrl,
     colorMode: ctx.theme?.colorMode,
     // localId looks like ari:cloud:ecosystem::extension/<appId>/<envId>/static/<moduleKey>

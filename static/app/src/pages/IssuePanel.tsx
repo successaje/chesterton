@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronRight, FilePenLine, MessageSquareWarning, Plus, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
-import { ApiFailure, call, type Context } from '../api/client';
+import { ApiFailure, call, openPanelModal, type Context, type PanelModal } from '../api/client';
 import type { Fence, FenceDraft, FenceMatch } from '../api/types';
 import { FenceDetail } from '../components/FenceDetail';
 import { FenceWizard } from '../components/FenceWizard';
@@ -20,6 +20,16 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
   const [wizard, setWizard] = useState<{ fence?: Fence; draft?: FenceDraft } | null>(null);
   const [overriding, setOverriding] = useState<FenceMatch>();
   const [dismissed, setDismissed] = useState<string[]>([]);
+
+  // In Jira, the wizard opens in a Jira modal: a dialog inside this frame would be squeezed to the panel's height.
+  const openWizard = async (w: { fence?: Fence; draft?: FenceDraft }) => {
+    const modal: PanelModal = { kind: 'wizard', ...w };
+    const title = w.fence ? `Edit ${w.fence.key}` : 'Put up a fence';
+    const opened = await openPanelModal(modal, title, (payload) => {
+      if (payload?.saved) void state.reload();
+    }).catch(() => false);
+    if (!opened) setWizard(w);
+  };
 
   const data = state.data;
   const contradictions = (data?.contradictions ?? []).filter((m) => !dismissed.includes(m.fence.id));
@@ -40,7 +50,7 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
   return (
     // Jira sizes this frame to its content, and dialogs float outside the content,
     // so give the frame room while one is open.
-    <div className={`panel-root stack gap-12${wizard || openId || overriding ? ' panel-room' : ''}`}>
+    <div className={`panel-root stack gap-12${openId || overriding ? ' panel-room' : ''}`}>
       {!data ? (
         <PanelSkeleton />
       ) : (
@@ -74,7 +84,7 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
             ))}
           </AnimatePresence>
 
-          {data.draft && data.attached.length === 0 && <IncidentDraft draft={data.draft} onReview={() => setWizard({ draft: data.draft! })} />}
+          {data.draft && data.attached.length === 0 && <IncidentDraft draft={data.draft} onReview={() => void openWizard({ draft: data.draft! })} />}
 
           {data.attached.length > 0 ? (
             <div className="stack gap-8">
@@ -96,7 +106,7 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
             )
           )}
 
-          <Button variant={data.attached.length ? 'subtle' : 'default'} icon={<Plus />} onClick={() => setWizard({})} className="panel-cta">
+          <Button variant={data.attached.length ? 'subtle' : 'default'} icon={<Plus />} onClick={() => void openWizard({})} className="panel-cta">
             Record a decision from this work item
           </Button>
         </>
@@ -111,7 +121,7 @@ export function IssuePanel({ ctx }: { ctx: Context }) {
             onChanged={() => void state.reload()}
             onEdit={(fence) => {
               setOpenId(undefined);
-              setWizard({ fence });
+              void openWizard({ fence });
             }}
           />
         )}

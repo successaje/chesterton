@@ -1381,3 +1381,15 @@ html[data-color-mode='dark'] {
 .guard-mode-clear {
   color: var(--teal-text);
 }
+
+/* A dialog that is the whole page: the frame is already a Jira modal. */
+.dialog.dialog-inline {
+  position: static;
+  transform: none;
+  width: 100%;
+  max-height: none;
+  min-height: 100vh;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--surface);
+}

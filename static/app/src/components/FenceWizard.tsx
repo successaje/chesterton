@@ -21,6 +21,8 @@ interface Props {
   initialTitle?: string;
   /** A draft to start from, e.g. one Chesterton offered for a closed incident. */
   draft?: FenceDraft;
+  /** Fill the page: the wizard is running in a Jira modal. */
+  inline?: boolean;
 }
 
 const STEPS = ['Decision', 'Assumptions', 'Guards'] as const;
@@ -42,9 +44,9 @@ const newKey = () => `d${++draftSeq}`;
  * Chesterton: type an assumption in plain words and watch it compile into a
  * live check, with the current result shown before saving.
  */
-export function FenceWizard({ open, onClose, onSaved, fence, issueKey, initialTitle, draft }: Props) {
+export function FenceWizard({ open, onClose, onSaved, fence, issueKey, initialTitle, draft, inline }: Props) {
   return (
-    <Dialog open={open} onClose={onClose} wide title={fence ? `Edit ${fence.key}` : 'Put up a fence'} subtitle={fence ? undefined : 'Record a decision so nobody removes it without knowing why, and so it reopens itself when its reasons are gone.'}>
+    <Dialog open={open} onClose={onClose} inline={inline} wide title={fence ? `Edit ${fence.key}` : 'Put up a fence'} subtitle={fence ? undefined : 'Record a decision so nobody removes it without knowing why, and so it reopens itself when its reasons are gone.'}>
       <WizardBody onClose={onClose} onSaved={onSaved} fence={fence} issueKey={issueKey} initialTitle={initialTitle} draft={draft} />
     </Dialog>
   );

@@ -163,15 +163,27 @@ interface DialogProps {
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /** Fill the page instead of floating over it: for a frame that is already a Jira modal. */
+  inline?: boolean;
 }
 
 export function Dialog({ open, ...props }: DialogProps) {
   return <AnimatePresence>{open && <DialogInner {...props} />}</AnimatePresence>;
 }
 
-function DialogInner({ onClose, title, subtitle, children, footer, wide }: Omit<DialogProps, 'open'>) {
+function DialogInner({ onClose, title, subtitle, children, footer, wide, inline }: Omit<DialogProps, 'open'>) {
   useEscape(onClose);
   const ref = useFocusTrap<HTMLDivElement>();
+  if (inline) {
+    // Jira's modal already shows the title and a close button.
+    return (
+      <div ref={ref} role="dialog" aria-label={typeof title === 'string' ? title : undefined} className="dialog dialog-inline">
+        {subtitle && <div className="dialog-head subtle">{subtitle}</div>}
+        <div className="dialog-body">{children}</div>
+        {footer && <div className="dialog-foot">{footer}</div>}
+      </div>
+    );
+  }
   return (
     <>
       <motion.div className="scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
