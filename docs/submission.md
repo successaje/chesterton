@@ -4,12 +4,12 @@ Working notes for the Devpost form. The deadline is **22 December 2026, 12:00 PT
 
 ## Checklist (from the official rules)
 
-- [ ] **Installation link** from Developer console → Distribution → Sharing, for the production deployment
+- [x] **Installation link** from Developer console → Distribution → Sharing (sharing with anyone, Jira), turned on 21 Dec 2026
 - [x] **Video** under 5 minutes, on YouTube (unlisted): https://youtu.be/VRtxQpvlTAA ([demo-script.md](demo-script.md))
-- [ ] **Install and configure instructions**: README and [install.md](install.md)
-- [ ] **Category**: Software (teams that build and run software)
-- [ ] **Bonus prize**: a submission can win at most one grand prize and **one** bonus prize. Chesterton qualifies for several. Pick the strongest to lead with (see below)
-- [ ] **AI tools question**: disclose them (see below)
+- [x] **Install and configure instructions**: README and [install.md](install.md)
+- [x] **Category**: Apps for Software Teams
+- [x] **Bonus prize** (Best app with Atlassian MCP): a submission can win at most one grand prize and **one** bonus prize. Chesterton qualifies for several. Pick the strongest to lead with (see below)
+- [x] **AI tools question**: disclose them (see below)
 - [ ] Repository public, or shared with the judges, before the deadline
 
 ## Bonus prize fit

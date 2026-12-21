@@ -6,7 +6,7 @@ Copies of what's entered in the Devpost "Additional info" step, kept here in cas
 - **Started:** December 15, 2026 · **New or existing:** New
 - **App ID:** `ari:cloud:ecosystem::app/cbd577dc-093b-4520-9adf-13c88e3c3428`
 - **Category:** Apps for Software Teams · **Bonus prize:** Best app with Atlassian MCP
-- **Installation link:** _from Developer console → Distribution → Sharing (still to do)_
+- **Installation link:** from Developer console → Distribution (sharing with anyone, Jira). Sharing details: company "Independent developer", support and policies on GitHub, stores personal data: Yes (account IDs)
 
 ## Testing instructions
 
