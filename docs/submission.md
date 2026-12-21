@@ -10,7 +10,7 @@ Working notes for the Devpost form. The deadline is **22 December 2026, 12:00 PT
 - [x] **Category**: Apps for Software Teams
 - [x] **Bonus prize** (Best app with Atlassian MCP): a submission can win at most one grand prize and **one** bonus prize. Chesterton qualifies for several. Pick the strongest to lead with (see below)
 - [x] **AI tools question**: disclose them (see below)
-- [ ] Repository public, or shared with the judges, before the deadline
+- [x] Repository public (21 Dec 2026)
 
 ## Bonus prize fit
 
