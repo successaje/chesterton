@@ -10,7 +10,7 @@ Wikis and ADRs record *what* was decided. They don't stop anyone undoing it, and
 
 ### Why now
 
-- Professional developers spend about **58% of their time** understanding existing code ([Xia et al., IEEE TSE 2018](https://baolingfeng.github.io/papers/tsecomprehension.pdf)), and the *why* is the part code never records.
+- Professional developers spend about **58% of their time** understanding existing code ([Xia et al., IEEE TSE 2018](https://ink.library.smu.edu.sg/sis_research/3779)), and the *why* is the part code never records.
 - **Half of developers lose 10 or more hours a week** to organisational friction, including searching for information ([Atlassian, State of Developer Experience 2025](https://www.atlassian.com/teams/software-development/state-of-developer-experience-2025)).
 - In **46% of 133 popular GitHub projects**, one person's departure would leave most of the code unknown ([Avelino et al., 2016](https://arxiv.org/abs/1604.06766v1)).
 - Every 25% rise in AI adoption comes with an estimated **7.2% drop in delivery stability** ([DORA 2024](https://dora.dev/research/2024/dora-report/)).
