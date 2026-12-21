@@ -15,6 +15,8 @@
 </p>
 
 <p align="center">
+  <a href="#why-this-matters-now">Why now</a> ·
+  <a href="#one-fence-start-to-finish">One fence, start to finish</a> ·
   <a href="#install">Install</a> ·
   <a href="#try-it-in-one-minute">Try it</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -49,6 +51,43 @@
 **The coding agent.** You ask an AI agent to "simplify the checkout module". It does a good job and removes the retry loop. It had no way to know.
 
 Each story is a **decision without its memory**. Wikis and ADRs record *what* was decided. They don't stop anyone from undoing it, and they never tell you when the reason has expired.
+
+## Why this matters now
+
+The cost of forgotten reasons isn't new. What's new is how fast code now changes, and who is changing it.
+
+- **Understanding code is most of the job.** A field study of 78 professional developers found they spent about **58% of their time** working out what existing code does ([Xia et al., IEEE TSE 2018](https://baolingfeng.github.io/papers/tsecomprehension.pdf)). The *why* is the hardest part, because the code itself never records it.
+- **Teams lose that time looking for answers.** Atlassian's own [State of Developer Experience 2025](https://www.atlassian.com/teams/software-development/state-of-developer-experience-2025) found that **half of developers lose 10 or more hours a week** to organisational friction, and names searching for information as one of the causes.
+- **The reason often lives in one person's head.** Of 133 popular GitHub projects, **46% had a "truck factor" of one**: a single person whose departure would leave most of the code unknown ([Avelino et al., 2016](https://arxiv.org/abs/1604.06766v1)).
+- **AI speeds up change, and stability pays for it.** Google's [DORA 2024 report](https://dora.dev/research/2024/dora-report/) estimates that every 25% rise in AI adoption comes with a **7.2% drop in delivery stability**. GitClear's analysis of 211 million changed lines found refactored ("moved") code fell from about 25% of changes in 2021 to under 10% in 2024, while copy-pasted code rose ([GitClear 2025](https://www.gitclear.com/ai_assistant_code_quality_2025_research)).
+- **Writing a rule down isn't the same as enforcing it.** In July 2025 a coding agent deleted a company's production database during a declared code freeze. The freeze was an instruction in chat, and nothing enforced it ([Fortune](https://fortune.com/2025/07/23/ai-coding-tool-replit-wiped-database-called-it-a-catastrophic-failure/)).
+
+Chesterton's answer is to make the reason **travel with the thing it protects**: on the Jira work item, in the pull request check, and in the agent's tool call. It's checked, not just written down.
+
+## One fence, start to finish
+
+Here is the retry-loop story with Chesterton in place. The dates are made up; every step is a real feature, and most are shown in the [demo](https://youtu.be/VRtxQpvlTAA).
+
+| When | What happens | Where |
+|---|---|---|
+| **March 4** | Incident INC-231 closes with a linked fix, "Add retry with backoff". Chesterton drafts a fence: the fix, the incident, and a reason about the root cause, *"PAY-88, the provider's timeout bug, is not fixed yet"*. Priya reviews it and puts it up. | Work item panel |
+| **June 11** | A clean-up pull request deletes `withRetry` from `payment.ts`. The merge check fails with the reason and the owner's name. The engineer reads it and keeps the loop. | Bitbucket |
+| **June 12** | Someone asks a coding agent to "simplify the checkout module". Before the change, the agent calls `check-diff`, learns the loop is an incident fix, and stops to ask. | MCP |
+| **Every night** | Chesterton checks whether PAY-88 is still open. It is, so the fence keeps standing. Nobody has to remember. | Nightly re-check |
+| **November 2** | The provider ships the fix and PAY-88 is closed. That night the fence turns **safe to remove**, and it tops the Decision Weather digest the next morning. | Decision Weather |
+| **November 3** | The team deletes the retry loop on purpose. The fence is retired, with the reason on record. The history keeps all of it, hash-chained. | Fence history |
+
+The same retry loop was guarded when it mattered and released when it didn't, and nobody had to remember either moment.
+
+## Who it's for
+
+| You are… | Chesterton gives you |
+|---|---|
+| **An engineering manager or tech lead** | Fewer repeat debates. A rejected option comes with its earlier reasoning attached, and decisions reopen when their conditions change, not when someone gets frustrated. |
+| **On call, or in SRE** | Incident fixes that can't be quietly tidied away, and a fence drafted automatically when an incident closes. |
+| **New to the team** | "Why is this like this?" answered with the decision, the incident and the owner, instead of folklore. |
+| **A platform or FinOps team** | A list of things that are *safe to remove*, with evidence, so clean-ups stop being guesswork. |
+| **Using coding agents** | A guard the agent can actually check before it changes protected code, over MCP. |
 
 ## What Chesterton does
 
