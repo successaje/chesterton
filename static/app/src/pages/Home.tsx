@@ -97,7 +97,7 @@ export function Home({ ctx }: { ctx: Context }) {
             />
             <label className="search">
               <Search size={16} />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search decisions, reasons, rejected options" aria-label="Search fences" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search decisions and reasons" aria-label="Search fences" />
               {!query && <span className="kbd">/</span>}
             </label>
           </div>

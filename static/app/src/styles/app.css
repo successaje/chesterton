@@ -1393,3 +1393,4 @@ html[data-color-mode='dark'] {
   box-shadow: none;
   background: var(--surface);
 }
+.nowrap { white-space: nowrap; }

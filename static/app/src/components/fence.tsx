@@ -79,14 +79,14 @@ export function FenceCard({ fence, onOpen, index = 0 }: { fence: Fence; onOpen: 
             <div className="meter grow">
               <motion.span initial={{ width: 0 }} animate={{ width: `${(h.holds / h.total) * 100}%` }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} style={{ background: h.colour }} />
             </div>
-            <span className="body-sm subtlest tabular">
-              {h.holds}/{h.total}
+            <span className="body-sm subtlest tabular nowrap">
+              {h.holds} of {h.total} hold
             </span>
           </div>
         ) : (
           <span className="body-sm subtlest grow">No assumptions yet</span>
         )}
-        <span className="body-sm subtlest">{age(fence.createdAt)}</span>
+        <span className="body-sm subtlest nowrap" title="How long this fence has stood">{age(fence.createdAt) === 'today' ? 'Put up today' : `Up ${age(fence.createdAt)}`}</span>
       </div>
     </motion.article>
   );
